@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.angular
+server/.env
+server/dev.db*
+server/prisma/dev.db*
+server/media
+.env

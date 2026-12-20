@@ -1,0 +1,323 @@
+// La télé ne doit jamais défiler : tout tient dans 100vh. Si le contenu déborde
+// malgré tout (texte long, beaucoup de joueurs), le composant réduit --fit.
+:host {
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  font-size: clamp(16px, 1.6vw, 34px);
+}
+
+main {
+  height: 100%;
+  overflow: hidden;
+  padding: 2.5vh 3vw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+  font-size: calc(var(--fit, 1) * 1em);
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.title {
+  text-align: center;
+  font-size: 2.6em;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.unlock,
+.pause {
+  text-align: center;
+  max-width: 40em;
+}
+
+.pause .emoji {
+  font-size: 4em;
+}
+
+// ── Accueil ──
+
+.lobby-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 3vw;
+  align-items: start;
+}
+
+.join {
+  text-align: center;
+  max-width: 30em;
+
+  img {
+    width: min(36vh, 360px);
+    display: block;
+    margin: 0 auto;
+  }
+
+  p {
+    margin: 0.4em 0 0;
+    font-weight: 700;
+    font-size: 1.2em;
+  }
+
+  .url {
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+}
+
+.players ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+
+  li {
+    background: var(--green);
+    color: #fff;
+    padding: 0.4em 0.9em;
+    border-radius: 999px;
+    font-weight: 600;
+
+    &.offline {
+      background: rgba(43, 29, 20, 0.15);
+      color: var(--muted);
+    }
+  }
+}
+
+// ── Question ──
+
+.q-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 1.1em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.q-text {
+  font-size: 1.9em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.media {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 30vh;
+  display: grid;
+  place-items: center;
+
+  // Positionnés en absolu pour que l'image s'adapte à la place restante
+  // au lieu d'agrandir la page.
+  img,
+  video {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    background: #000;
+  }
+
+  .audio {
+    font-size: 7em;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+
+    &.playing {
+      animation: beat 0.8s ease-in-out infinite alternate;
+    }
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: var(--radius);
+  }
+}
+
+@keyframes beat {
+  to {
+    transform: scale(1.15) rotate(6deg);
+  }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5vh 1.5vw;
+
+  &.two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.6em 0.9em;
+  border-radius: var(--radius);
+  background: var(--c);
+  color: #fff;
+  font-size: 1.5em;
+  font-weight: 700;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), var(--shadow);
+  transition: opacity 0.4s, transform 0.4s;
+
+  .symbol {
+    flex-shrink: 0;
+    width: 1.8em;
+    height: 1.8em;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 1.1em;
+  }
+
+  &.correct {
+    transform: scale(1.03);
+    outline: 0.18em solid var(--cream);
+
+    .text::after {
+      content: ' ✓';
+    }
+  }
+
+  &.wrong {
+    opacity: 0.25;
+  }
+}
+
+.timer {
+  position: relative;
+  height: 2.2em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+
+  .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--gold);
+    transition: width 0.1s linear;
+  }
+
+  span {
+    position: relative;
+    display: block;
+    text-align: center;
+    line-height: 2.2em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  &.urgent .bar {
+    background: #ff5252;
+  }
+}
+
+// ── Classements ──
+
+.rows {
+  list-style: none;
+  margin: 0 auto;
+  width: min(100%, 50em);
+  display: grid;
+  gap: 0.4em;
+
+  li {
+    display: grid;
+    grid-template-columns: 3em 1fr auto;
+    align-items: center;
+    padding: 0.35em 0.6em;
+    border-radius: 10px;
+    font-size: 1.3em;
+
+    &.podium {
+      background: rgba(232, 185, 49, 0.25);
+      font-weight: 700;
+    }
+  }
+
+  .rank {
+    font-weight: 800;
+    color: var(--red);
+  }
+
+  .pts {
+    font-weight: 700;
+  }
+
+  // Beaucoup de joueurs : deux colonnes.
+  &.cols {
+    width: min(100%, 90em);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-auto-flow: column;
+    column-gap: 2em;
+  }
+}
+
+// ── Distinctions ──
+
+.award-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: 2vw;
+}
+
+.award {
+  text-align: center;
+
+  .emoji {
+    font-size: 3.5em;
+  }
+
+  h2 {
+    color: var(--red);
+  }
+
+  .who {
+    font-size: 1.4em;
+    font-weight: 800;
+    margin: 0.2em 0;
+  }
+
+  p {
+    margin: 0.3em 0;
+  }
+
+  .value {
+    font-weight: 700;
+    color: var(--green);
+  }
+}
+
+.merry {
+  text-align: center;
+  font-size: 2em;
+  font-weight: 800;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}

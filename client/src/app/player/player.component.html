@@ -1,0 +1,171 @@
+@if (replaced()) {
+  <main class="center">
+    <div class="panel card">
+      <h2>Partie ouverte ailleurs</h2>
+      <p>Ton joueur a été repris dans un autre onglet ou sur un autre appareil.</p>
+      <button class="btn big" (click)="reconnect()">Reprendre ici</button>
+    </div>
+  </main>
+} @else if (!game.connected()) {
+  <main class="center">
+    <div class="panel card">
+      <h2>Connexion…</h2>
+      <p class="muted">Vérifie que ton téléphone est bien connecté au Wi-Fi de la maison.</p>
+    </div>
+  </main>
+} @else if (joined()) {
+  @let s = joined()!;
+  <header class="bar">
+    <span class="me">🎅 {{ s.me.name }}</span>
+    <span class="score">{{ s.me.score }} pts</span>
+  </header>
+
+  <main class="game">
+    @if (s.paused && (s.phase === 'question' || s.phase === 'reveal')) {
+      <div class="message panel">
+        <div class="big-emoji">⏸️</div>
+        <h2>Pause</h2>
+        <p class="muted">La partie reprend dans un instant.</p>
+      </div>
+    } @else {
+      @switch (s.phase) {
+        @case ('question') {
+          @if (s.question; as q) {
+            <p class="status">
+              @if (q.answeredSlot !== null) {
+                Réponse enregistrée ✓
+              } @else if (!q.mediaReady) {
+                Chargement sur la télé…
+              } @else if (q.open) {
+                À toi de jouer !
+                @if (q.timer) {
+                  <span class="timer">{{ formatSeconds(countdown.remainingMs()) }}</span>
+                }
+              } @else if (q.launched) {
+                Réponses fermées
+              } @else {
+                Écoute la question…
+              }
+            </p>
+            <div class="choices" [class.two]="q.choiceCount === 2">
+              @for (c of slots(); track c.i) {
+                <button
+                  class="choice"
+                  [style.background]="c.color"
+                  [class.chosen]="q.answeredSlot === c.i"
+                  [class.dimmed]="q.answeredSlot !== null && q.answeredSlot !== c.i"
+                  [disabled]="!canAnswer()"
+                  (click)="answer(c.i)"
+                  [attr.aria-label]="c.label"
+                >
+                  {{ c.symbol }}
+                </button>
+              }
+            </div>
+          }
+        }
+        @case ('reveal') {
+          @if (s.reveal; as r) {
+            <div class="message panel reveal">
+              @if (r.correct) {
+                @if (r.crown) {
+                  <div class="crown">👑</div>
+                }
+                <div class="points">+{{ r.points }}</div>
+                <p>Bonne réponse !{{ r.crown ? ' Tu as été le plus rapide !' : '' }}</p>
+              } @else if (r.answered) {
+                <div class="points zero">0</div>
+                <p>Raté pour cette fois…</p>
+              } @else {
+                <div class="points zero">0</div>
+                <p>Pas de réponse</p>
+              }
+            </div>
+          }
+        }
+        @case ('final') {
+          <div class="message panel">
+            <div class="big-emoji">🏆</div>
+            <h2>Classement final</h2>
+            <p class="muted">Regarde la télé !</p>
+          </div>
+        }
+        @case ('awards') {
+          @if (s.stats; as st) {
+            <section class="panel stats">
+              <h2>Tes statistiques</h2>
+              <div class="rank">
+                <span class="rank-number">{{ st.rank }}<sup>{{ st.rank === 1 ? 'er' : 'e' }}</sup></span>
+                <span class="muted">sur {{ st.playersCount }} · {{ st.total }} points</span>
+              </div>
+              <dl>
+                <dt>Bonnes réponses</dt>
+                <dd>{{ st.correctCount }} / {{ st.playedCount }} ({{ st.correctPct }} %)</dd>
+                <dt>Plus longue série</dt>
+                <dd>{{ st.longestStreak }} d'affilée</dd>
+                <dt>Premier à trouver</dt>
+                <dd>{{ st.firstCount }} fois</dd>
+                <dt>Bonus de rapidité</dt>
+                <dd>+{{ st.speedBonus }} points</dd>
+                <dt>Temps de réponse moyen</dt>
+                <dd>{{ seconds(st.avgResponseMs) }}</dd>
+                <dt>Réponse la plus rapide</dt>
+                <dd>{{ seconds(st.fastestMs) }}</dd>
+                @if (st.bestRound; as b) {
+                  <dt>Meilleure manche</dt>
+                  <dd>{{ b.themeName }} ({{ b.points }} pts)</dd>
+                }
+                @if (st.worstRound; as w) {
+                  <dt>Pire manche</dt>
+                  <dd>{{ w.themeName }} ({{ w.points }} pts)</dd>
+                }
+              </dl>
+            </section>
+          } @else {
+            <div class="message panel">
+              <div class="big-emoji">🎁</div>
+              <h2>Merci d'avoir joué !</h2>
+            </div>
+          }
+        }
+        @default {
+          <div class="message panel">
+            <div class="big-emoji">🎄</div>
+            <h2>En attente de la prochaine manche</h2>
+            <p class="muted">Tu peux poser ton téléphone et profiter du repas.</p>
+          </div>
+        }
+      }
+    }
+    @if (betweenQuestions()) {
+      <button class="btn ghost switch" (click)="logout()">Ce n'est pas moi</button>
+    }
+  </main>
+} @else {
+  <main class="center">
+    <div class="panel card">
+      <h1>🎄 Quizz de Noël</h1>
+      <form (ngSubmit)="join()">
+        <label for="name">Ton prénom</label>
+        <input id="name" name="name" autocomplete="given-name" maxlength="20" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+        <button class="btn big" type="submit" [disabled]="busy() || !name().trim()">Rejoindre</button>
+      </form>
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+      @if (lobbyPlayers().length) {
+        <h3>Déjà inscrit ? Choisis ton nom</h3>
+        <div class="names">
+          @for (p of lobbyPlayers(); track p.id) {
+            <button class="btn ghost" [disabled]="busy() || p.connected" (click)="claim(p)">
+              {{ p.name }}
+              @if (p.connected) {
+                <small>(connecté)</small>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </main>
+}

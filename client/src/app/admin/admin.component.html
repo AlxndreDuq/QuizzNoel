@@ -1,0 +1,228 @@
+<header class="bar">
+  <h1>🛠️ Admin · Quizz de Noël</h1>
+  <nav>
+    <button class="btn" [class.ghost-light]="tab() !== 'questions'" (click)="tab.set('questions')">Questions</button>
+    <button class="btn" [class.ghost-light]="tab() !== 'scoring'" (click)="tab.set('scoring')">Barème</button>
+    <button class="btn" [class.ghost-light]="tab() !== 'game'" (click)="tab.set('game')">Partie</button>
+  </nav>
+</header>
+
+<main>
+  @if (error()) {
+    <p class="panel error" (click)="error.set('')">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice">{{ notice() }}</p>
+  }
+
+  @switch (tab()) {
+    @case ('questions') {
+      <div class="layout">
+        <aside class="panel themes">
+          <h2>Thématiques</h2>
+          <ul>
+            @for (t of themes(); track t.id) {
+              <li [class.active]="t.id === selectedThemeId()">
+                @if (renaming()?.id === t.id) {
+                  <form class="inline" (ngSubmit)="saveRename()">
+                    <input name="rename" [ngModel]="renaming()!.name" (ngModelChange)="renaming.set({ id: t.id, name: $event })" />
+                    <button class="btn" type="submit">OK</button>
+                  </form>
+                } @else {
+                  <button class="theme-name" (click)="selectedThemeId.set(t.id)">
+                    {{ t.name }} <span class="muted">({{ t.questionCount }})</span>
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="muted">Aucune thématique.</li>
+            }
+          </ul>
+          <form class="inline" (ngSubmit)="addTheme()">
+            <input name="newTheme" placeholder="Nouvelle thématique" [ngModel]="newThemeName()" (ngModelChange)="newThemeName.set($event)" />
+            <button class="btn" type="submit" [disabled]="!newThemeName().trim()">Ajouter</button>
+          </form>
+        </aside>
+
+        <section class="questions">
+          @if (selectedTheme(); as t) {
+            <div class="panel theme-head">
+              <h2>{{ t.name }}</h2>
+              <div class="actions">
+                <button class="btn" (click)="newQuestion()">+ Nouvelle question</button>
+                <button class="btn ghost" (click)="renaming.set({ id: t.id, name: t.name })">Renommer</button>
+                @if (confirming() === 'theme-' + t.id) {
+                  <span>Supprimer la thématique et ses {{ t.questionCount }} questions ?</span>
+                  <button class="btn red" (click)="deleteTheme(t)">Oui</button>
+                  <button class="btn ghost" (click)="confirming.set(null)">Non</button>
+                } @else {
+                  <button class="btn red" (click)="confirming.set('theme-' + t.id)">Supprimer</button>
+                }
+              </div>
+            </div>
+
+            @for (q of themeQuestions(); track q.id) {
+              <article class="panel question">
+                <div class="q-head">
+                  <strong>{{ q.text }}</strong>
+                  <div class="tags">
+                    @if (q.mediaType) {
+                      <span class="tag">{{ mediaLabel(q.mediaType) }}</span>
+                    }
+                    @if (q.mediaType !== 'video' && q.mediaType !== 'audio') {
+                      <span class="tag">⏱️ {{ q.timeLimit }} s</span>
+                    }
+                    @if (q.played) {
+                      <span class="tag played">Déjà jouée</span>
+                    }
+                  </div>
+                </div>
+                <ul class="choices">
+                  @for (c of q.choices; track $index) {
+                    <li [class.correct]="$index === q.correctIndex">{{ c }}{{ $index === q.correctIndex ? ' ✓' : '' }}</li>
+                  }
+                </ul>
+                <div class="actions">
+                  <button class="btn ghost" (click)="editQuestion(q)">Modifier</button>
+                  @if (confirming() === 'q-' + q.id) {
+                    <button class="btn red" (click)="deleteQuestion(q)">Confirmer la suppression</button>
+                    <button class="btn ghost" (click)="confirming.set(null)">Annuler</button>
+                  } @else {
+                    <button class="btn ghost" (click)="confirming.set('q-' + q.id)">Supprimer</button>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p class="panel muted">Aucune question dans cette thématique.</p>
+            }
+          } @else {
+            <p class="panel">Commence par créer une thématique.</p>
+          }
+        </section>
+      </div>
+    }
+
+    @case ('scoring') {
+      <section class="panel scoring">
+        <h2>Barème</h2>
+        <p class="muted">Valable pour toutes les questions.</p>
+        <table>
+          <thead>
+            <tr><th>Réglage</th><th>Points</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Points de base (bonne réponse)</td><td><input type="number" min="0" [(ngModel)]="settings.basePoints" /></td></tr>
+            <tr><td>Bonus de rapidité – 1er</td><td><input type="number" min="0" [(ngModel)]="settings.bonus1" /></td></tr>
+            <tr><td>Bonus de rapidité – 2e</td><td><input type="number" min="0" [(ngModel)]="settings.bonus2" /></td></tr>
+            <tr><td>Bonus de rapidité – 3e</td><td><input type="number" min="0" [(ngModel)]="settings.bonus3" /></td></tr>
+          </tbody>
+        </table>
+        <button class="btn" (click)="saveSettings()">Enregistrer</button>
+      </section>
+    }
+
+    @case ('game') {
+      <section class="panel">
+        <h2>Nouvelle partie</h2>
+        <p>
+          Remet la partie à zéro : joueurs, scores et manches sont effacés, et toutes les questions redeviennent
+          disponibles. Les thématiques, les questions et le barème sont conservés.
+        </p>
+        @if (confirming() === 'reset') {
+          <p class="error">Confirmer ? Les joueurs devront rejoindre à nouveau.</p>
+          <button class="btn red" (click)="resetGame()">Oui, nouvelle partie</button>
+          <button class="btn ghost" (click)="confirming.set(null)">Annuler</button>
+        } @else {
+          <button class="btn red" (click)="confirming.set('reset')">Nouvelle partie</button>
+        }
+      </section>
+    }
+  }
+</main>
+
+@if (form(); as f) {
+  <div class="modal-backdrop">
+    <form class="panel modal" (ngSubmit)="saveQuestion()">
+      <h2>{{ f.id ? 'Modifier la question' : 'Nouvelle question' }}</h2>
+
+      <label>
+        Thématique
+        <select name="themeId" [ngModel]="f.themeId" (ngModelChange)="patchForm({ themeId: $event })">
+          @for (t of themes(); track t.id) {
+            <option [ngValue]="t.id">{{ t.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Énoncé
+        <textarea name="text" rows="3" [ngModel]="f.text" (ngModelChange)="patchForm({ text: $event })"></textarea>
+      </label>
+
+      <fieldset class="type">
+        <legend>Type</legend>
+        <label><input type="radio" name="count" [checked]="f.choiceCount === 4" (change)="setChoiceCount(4)" /> 4 choix</label>
+        <label><input type="radio" name="count" [checked]="f.choiceCount === 2" (change)="setChoiceCount(2)" /> 2 choix</label>
+      </fieldset>
+
+      <fieldset class="answers">
+        <legend>Réponses (coche la bonne)</legend>
+        @for (i of f.choiceCount === 4 ? [0, 1, 2, 3] : [0, 1]; track i) {
+          <div class="answer">
+            <input type="radio" name="correct" [checked]="f.correctIndex === i" (change)="patchForm({ correctIndex: i })" />
+            <input
+              [name]="'choice' + i"
+              [placeholder]="'Réponse ' + (i + 1)"
+              [ngModel]="f.choices[i]"
+              (ngModelChange)="setChoice(i, $event)"
+            />
+          </div>
+        }
+        @if (f.choiceCount === 4) {
+          <p class="muted hint">L'ordre des 4 réponses sera mélangé pendant la partie.</p>
+        } @else {
+          <p class="muted hint">Les 2 réponses garderont cet ordre (★ puis ♥).</p>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Média (facultatif)</legend>
+        @if (f.mediaUrl && !f.removeMedia && !f.file) {
+          <div class="current-media">
+            @switch (f.mediaType) {
+              @case ('image') {
+                <img [src]="f.mediaUrl" alt="" />
+              }
+              @case ('video') {
+                <video [src]="f.mediaUrl" controls preload="metadata"></video>
+              }
+              @case ('audio') {
+                <audio [src]="f.mediaUrl" controls preload="metadata"></audio>
+              }
+            }
+            <button class="btn ghost" type="button" (click)="patchForm({ removeMedia: true })">Retirer le média</button>
+          </div>
+        }
+        <input type="file" accept=".jpg,.jpeg,.png,.gif,.mp4,.mp3" (change)="onFile($event)" />
+        <p class="muted hint">JPG, PNG, GIF, MP4 ou MP3.</p>
+      </fieldset>
+
+      @if (formHasTimer()) {
+        <label>
+          Temps limite (secondes)
+          <input type="number" name="timeLimit" min="5" max="600" [ngModel]="f.timeLimit" (ngModelChange)="patchForm({ timeLimit: $event })" />
+        </label>
+      } @else {
+        <p class="muted">Pas de chrono pour les questions vidéo / audio : le présentateur passe à la suite.</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button class="btn" type="submit" [disabled]="saving()">{{ saving() ? 'Envoi…' : 'Enregistrer' }}</button>
+        <button class="btn ghost" type="button" (click)="form.set(null); error.set('')">Annuler</button>
+      </div>
+    </form>
+  </div>
+}

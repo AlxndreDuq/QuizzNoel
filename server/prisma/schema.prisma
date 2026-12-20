@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Barème (une seule ligne, id = 1)
+model Settings {
+  id         Int @id @default(1)
+  basePoints Int @default(100)
+  bonus1     Int @default(10)
+  bonus2     Int @default(5)
+  bonus3     Int @default(3)
+}
+
+model Theme {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  questions Question[]
+  rounds    Round[]
+}
+
+model Question {
+  id           Int     @id @default(autoincrement())
+  themeId      Int
+  theme        Theme   @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  text         String
+  /// Tableau JSON des textes de réponse (2 ou 4), dans l'ordre saisi
+  choices      String
+  /// Index (dans `choices`) de la bonne réponse
+  correctIndex Int
+  /// Temps limite en secondes (ignoré pour vidéo / audio)
+  timeLimit    Int     @default(30)
+  /// null | "image" | "video" | "audio"
+  mediaType    String?
+  /// Nom du fichier dans MEDIA_DIR
+  mediaFile    String?
+  createdAt    DateTime @default(now())
+
+  roundQuestions RoundQuestion[]
+}
+
+/// Une partie = un repas
+model Game {
+  id        Int      @id @default(autoincrement())
+  /// "active" | "finished"
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+
+  players Player[]
+  rounds  Round[]
+}
+
+model Player {
+  id        Int      @id @default(autoincrement())
+  gameId    Int
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  name      String
+  /// Jeton aléatoire gardé par le téléphone pour se reconnecter automatiquement
+  token     String
+  createdAt DateTime @default(now())
+
+  answers     Answer[]
+  adjustments Adjustment[]
+
+  @@unique([gameId, name])
+}
+
+model Round {
+  id        Int      @id @default(autoincrement())
+  gameId    Int
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  themeId   Int
+  theme     Theme    @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  number    Int
+  /// "playing" | "finished"
+  status    String   @default("playing")
+  createdAt DateTime @default(now())
+
+  questions   RoundQuestion[]
+  adjustments Adjustment[]
+}
+
+/// Question tirée pour une manche
+model RoundQuestion {
+  id         Int       @id @default(autoincrement())
+  roundId    Int
+  round      Round     @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  questionId Int
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int
+  /// Tableau JSON : order[slot] = index dans Question.choices affiché sur ce slot
+  choiceOrder String
+  /// Date d'affichage sur la télé (null = tirée mais pas encore jouée)
+  playedAt   DateTime?
+
+  answers Answer[]
+}
+
+model Answer {
+  id              Int           @id @default(autoincrement())
+  roundQuestionId Int
+  roundQuestion   RoundQuestion @relation(fields: [roundQuestionId], references: [id], onDelete: Cascade)
+  playerId        Int
+  player          Player        @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// Slot choisi (0 = ★, 1 = ♥, 2 = ●, 3 = ▲)
+  slot            Int
+  correct         Boolean
+  /// Rang parmi les bonnes réponses (1 = premier), null si faux
+  rank            Int?
+  basePoints      Int
+  bonusPoints     Int
+  responseMs      Int
+  createdAt       DateTime      @default(now())
+
+  @@unique([roundQuestionId, playerId])
+}
+
+/// Bonus / malus manuel du présentateur
+model Adjustment {
+  id        Int      @id @default(autoincrement())
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  roundId   Int?
+  round     Round?   @relation(fields: [roundId], references: [id], onDelete: SetNull)
+  amount    Int
+  createdAt DateTime @default(now())
+}

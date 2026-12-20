@@ -1,0 +1,134 @@
+// Thème de Noël : rouge et vert, fond tartan (voir README, section Design).
+
+:root {
+  --red: #b3141c;
+  --red-dark: #7a1418;
+  --green: #1d6b3a;
+  --green-dark: #0f4425;
+  --gold: #e8b931;
+  --cream: #fff8ec;
+  --ink: #2b1d14;
+  --muted: #7b6a5c;
+  --radius: 16px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--cream);
+  background-color: var(--red-dark);
+  // Tartan : bandes vertes et sombres croisées + fils dorés, sur fond rouge.
+  background-image:
+    repeating-linear-gradient(90deg, rgba(15, 68, 37, 0.6) 0 44px, transparent 44px 88px, rgba(0, 0, 0, 0.28) 88px 98px, transparent 98px 132px),
+    repeating-linear-gradient(0deg, rgba(15, 68, 37, 0.6) 0 44px, transparent 44px 88px, rgba(0, 0, 0, 0.28) 88px 98px, transparent 98px 132px),
+    repeating-linear-gradient(90deg, transparent 0 65px, rgba(232, 185, 49, 0.35) 65px 67px, transparent 67px 132px),
+    repeating-linear-gradient(0deg, transparent 0 65px, rgba(232, 185, 49, 0.35) 65px 67px, transparent 67px 132px);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5em;
+  line-height: 1.15;
+}
+
+.panel {
+  background: rgba(255, 248, 236, 0.96);
+  color: var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.btn {
+  appearance: none;
+  border: none;
+  border-radius: 12px;
+  padding: 0.75em 1.2em;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  background: var(--green);
+  box-shadow: 0 3px 0 var(--green-dark);
+  transition: transform 0.05s, opacity 0.2s;
+
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--green-dark);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.red {
+    background: var(--red);
+    box-shadow: 0 3px 0 var(--red-dark);
+  }
+
+  &.gold {
+    background: var(--gold);
+    color: var(--ink);
+    box-shadow: 0 3px 0 #a5801b;
+  }
+
+  &.ghost {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px rgba(43, 29, 20, 0.25);
+  }
+
+  &.big {
+    font-size: 1.2rem;
+    padding: 0.9em 1.4em;
+  }
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid rgba(43, 29, 20, 0.2);
+  border-radius: 10px;
+  padding: 0.55em 0.75em;
+
+  &:focus {
+    outline: none;
+    border-color: var(--green);
+  }
+}
+
+.error {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}

@@ -1,0 +1,239 @@
+@if (state(); as s) {
+  <header class="bar">
+    <div class="title">
+      🎤
+      @if (s.round; as r) {
+        Manche {{ r.number }} · {{ r.themeName }}
+        @if (question(); as q) {
+          <span class="muted-light">· Question {{ q.index + 1 }}/{{ q.total }}</span>
+        }
+      } @else {
+        Présentateur
+      }
+    </div>
+    <button class="btn gold" (click)="menuOpen.set(true)">
+      ☰ Joueurs
+      @if (s.phase === 'question') {
+        <span class="badge">{{ answeredCount() }}/{{ connectedCount() }}</span>
+      }
+    </button>
+  </header>
+
+  <main>
+    @if (!game.connected()) {
+      <p class="panel error">Connexion au serveur perdue… reconnexion en cours.</p>
+    }
+    @if (error()) {
+      <p class="panel error" (click)="error.set('')">{{ error() }}</p>
+    }
+
+    @if (s.pause.paused && inRound()) {
+      <section class="panel pause">
+        <h2>⏸️ Partie en pause</h2>
+        @for (m of s.pause.missing; track m.id) {
+          <div class="missing">
+            <span><strong>{{ m.name }}</strong> s'est déconnecté</span>
+            <button class="btn red" (click)="act('skipMissing', { playerId: m.id })">Continuer sans {{ m.name }}</button>
+          </div>
+        }
+        @if (s.pause.manual) {
+          <button class="btn big" (click)="act('resume')">▶ Reprendre la partie</button>
+        }
+      </section>
+    }
+
+    @switch (s.phase) {
+      @case ('question') {
+        @if (question(); as q) {
+          <section class="panel question">
+            <p class="q-text">{{ q.text }}</p>
+            @if (q.mediaType) {
+              <p class="media-info">
+                {{ q.mediaType === 'image' ? '🖼️ Image' : q.mediaType === 'video' ? '🎬 Vidéo' : '🎵 Audio' }}
+                @if (!q.mediaReady) {
+                  · <span class="error">chargement sur la télé…</span>
+                } @else {
+                  · chargée sur la télé ✓
+                }
+              </p>
+            }
+            <ul class="choices">
+              @for (text of q.choices; track $index) {
+                <li [class.correct]="q.correctSlot === $index">
+                  <span class="symbol" [style.background]="styles[$index].color">{{ styles[$index].symbol }}</span>
+                  <span>{{ text }}</span>
+                  @if (q.correctSlot === $index) {
+                    <span class="check" title="Bonne réponse">✓</span>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section class="panel controls">
+            @if (q.timer; as t) {
+              <div class="countdown" [class.running]="t.running">{{ formatSeconds(countdown.remainingMs()) }}<small>s</small></div>
+              @if (!q.open) {
+                <button class="btn big" [disabled]="!q.mediaReady || s.pause.paused" (click)="act('startTimer')">
+                  ⏱️ {{ q.launched ? 'Relancer le chrono' : 'Lancer le chrono' }}
+                </button>
+              }
+            }
+            @if (q.media; as m) {
+              <p class="media-status">
+                {{ m.status === 'playing' ? '▶ En lecture' : m.status === 'paused' ? '⏸ En pause' : m.status === 'ended' ? '⏹ Extrait terminé' : 'Extrait pas encore lancé' }}
+              </p>
+              <button class="btn big" [disabled]="!q.mediaReady || s.pause.paused" (click)="act('playMedia')">
+                {{ q.launched ? "⏮ Remettre l'extrait au début" : "▶ Lancer l'extrait" }}
+              </button>
+            }
+            <p class="answered">{{ answeredCount() }} / {{ connectedCount() }} joueurs ont répondu</p>
+            <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">Passer à la suite ➜</button>
+          </section>
+        }
+      }
+
+      @case ('reveal') {
+        <section class="panel controls">
+          @if (question(); as q) {
+            <p class="q-text">{{ q.text }}</p>
+            @if (q.correctSlot !== null) {
+              <p>
+                Bonne réponse :
+                <span class="symbol inline" [style.background]="styles[q.correctSlot].color">{{ styles[q.correctSlot].symbol }}</span>
+                <strong>{{ q.choices[q.correctSlot] }}</strong>
+              </p>
+            }
+            @if (q.media) {
+              <button class="btn" (click)="act('playMedia')">⏮ Remettre l'extrait au début</button>
+            }
+          }
+          <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">
+            {{ isLastQuestion() ? 'Voir le classement de la manche ➜' : 'Question suivante ➜' }}
+          </button>
+        </section>
+      }
+
+      @case ('final') {
+        <section class="panel controls">
+          <h2>🏆 Classement final affiché sur la télé</h2>
+          <p>Annonce le classement, puis passe aux distinctions.</p>
+          <ol class="ranking">
+            @for (row of s.finalRanking ?? []; track row.playerId) {
+              <li><strong>{{ row.rank }}.</strong> {{ row.name }} — {{ row.points }} pts</li>
+            }
+          </ol>
+          <button class="btn big gold" (click)="act('next')">Passer à la suite ➜</button>
+        </section>
+      }
+
+      @case ('awards') {
+        <section class="panel controls">
+          <h2>✨ Distinctions affichées sur la télé</h2>
+          <p>Les joueurs voient leurs statistiques sur leur téléphone. Joyeux Noël !</p>
+          <p class="muted">Pour une nouvelle partie : interface Admin → « Nouvelle partie ».</p>
+        </section>
+      }
+
+      @default {
+        @if (s.phase === 'roundResults' && s.roundResults; as r) {
+          <section class="panel">
+            <h2>Classement de la manche {{ r.number }} · {{ r.themeName }}</h2>
+            <p class="muted">Affiché sur la télé.</p>
+            <ol class="ranking">
+              @for (row of r.rows; track row.playerId) {
+                <li><strong>{{ row.rank }}.</strong> {{ row.name }} — {{ row.points }} pts</li>
+              }
+            </ol>
+            <button class="btn ghost" (click)="act('lobby')">Afficher le QR code sur la télé</button>
+          </section>
+        }
+
+        <section class="panel launch">
+          <h2>Lancer une manche</h2>
+          <label>
+            Thématique
+            <select [ngModel]="themeId()" (ngModelChange)="themeId.set($event)">
+              <option [ngValue]="null" disabled>Choisir…</option>
+              @for (t of s.themes; track t.id) {
+                <option [ngValue]="t.id">{{ t.name }} ({{ t.available }} disponible{{ t.available > 1 ? 's' : '' }})</option>
+              }
+            </select>
+          </label>
+          <label>
+            Nombre de questions
+            <input type="number" min="1" [ngModel]="count()" (ngModelChange)="count.set($event)" />
+          </label>
+          <button class="btn big" [disabled]="themeId() === null" (click)="startRound()">▶ Lancer la manche</button>
+        </section>
+
+        <section class="panel end">
+          @if (confirming() === 'finishGame') {
+            <p>Terminer la partie et afficher le classement final ?</p>
+            <button class="btn red" (click)="act('finishGame')">Oui, terminer</button>
+            <button class="btn ghost" (click)="confirming.set(null)">Annuler</button>
+          } @else {
+            <button class="btn red" (click)="ask('finishGame')">🏁 Terminer la partie</button>
+          }
+        </section>
+      }
+    }
+
+    @if (inRound()) {
+      <section class="panel round-actions">
+        @if (!s.pause.manual) {
+          <button class="btn ghost" (click)="act('pause')">⏸ Pause</button>
+        }
+        @if (confirming() === 'endRound') {
+          <span>Terminer la manche maintenant ?</span>
+          <button class="btn red" (click)="act('endRound')">Oui</button>
+          <button class="btn ghost" (click)="confirming.set(null)">Non</button>
+        } @else {
+          <button class="btn red" (click)="ask('endRound')">Terminer la manche</button>
+        }
+      </section>
+    }
+  </main>
+
+  @if (menuOpen()) {
+    <div class="backdrop" (click)="menuOpen.set(false)"></div>
+    <aside class="drawer panel">
+      <header>
+        <h2>Joueurs</h2>
+        <button class="btn ghost" (click)="menuOpen.set(false)">✕</button>
+      </header>
+      <ul>
+        @for (p of s.players; track p.id) {
+          <li>
+            <div class="row">
+              <span class="dot" [class.on]="p.connected" [title]="p.connected ? 'Connecté' : 'Déconnecté'"></span>
+              <strong class="name">{{ p.name }}</strong>
+              @if (s.phase === 'question') {
+                <span class="answered-flag" [class.yes]="p.answered">{{ p.answered ? 'a répondu' : '…' }}</span>
+              }
+              @if (s.scoreRound !== null) {
+                <span class="pts"><small>Manche {{ s.scoreRound }}</small>{{ p.roundScore }}</span>
+              }
+              <span class="pts total"><small>Total</small>{{ p.score }} pts</span>
+            </div>
+            <div class="adjust">
+              <input type="number" min="1" placeholder="points" [(ngModel)]="adjustAmounts[p.id]" />
+              <button class="btn" (click)="adjust(p, 1)">Bonus</button>
+              <button class="btn red" (click)="adjust(p, -1)">Malus</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">Aucun joueur pour l'instant.</li>
+        }
+      </ul>
+    </aside>
+  }
+
+  <div class="toasts">
+    @for (t of toasts(); track t.id) {
+      <div class="toast">{{ t.text }}</div>
+    }
+  </div>
+} @else {
+  <main><p class="panel">Connexion au serveur…</p></main>
+}

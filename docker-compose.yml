@@ -1,0 +1,19 @@
+services:
+  quizz:
+    build: .
+    image: quizz-noel
+    container_name: quizz-noel
+    ports:
+      - "3000:3000"
+    environment:
+      # Adresse mise dans le QR code des joueurs (ex. "http://192.168.1.42:3000").
+      # Renseignée automatiquement dans .env par demarrer.bat / demarrer.ps1.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    volumes:
+      - quizz-db:/data/db
+      - quizz-media:/data/media
+    restart: unless-stopped
+
+volumes:
+  quizz-db:
+  quizz-media:

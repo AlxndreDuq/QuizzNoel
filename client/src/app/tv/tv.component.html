@@ -1,0 +1,162 @@
+@if (!unlocked()) {
+  <div class="overlay">
+    <div class="panel unlock">
+      <h1>📺 Écran télé</h1>
+      <p>Appuie sur le bouton pour activer le son et passer en plein écran.</p>
+      <button class="btn big" (click)="unlock()">Activer l'écran télé</button>
+    </div>
+  </div>
+}
+
+@if (state(); as s) {
+  @switch (s.phase) {
+    @case ('lobby') {
+      <main class="lobby">
+        <h1 class="title">🎄 Quizz de Noël 🎄</h1>
+        <div class="lobby-grid">
+          <div class="panel join">
+            @if (qrCode()) {
+              <img [src]="qrCode()" alt="QR code pour rejoindre la partie" />
+              <p>Scanne pour rejoindre</p>
+              <p class="url">{{ joinUrl() }}</p>
+            } @else {
+              <p>
+                Recherche de l'adresse du PC… Lance le quiz avec <code>demarrer.bat</code>
+                pour que le QR code s'affiche tout seul.
+              </p>
+            }
+          </div>
+          <div class="panel players">
+            <h2>Joueurs ({{ connectedCount() }} connectés)</h2>
+            <ul>
+              @for (p of s.players; track p.id) {
+                <li [class.offline]="!p.connected">{{ p.name }}</li>
+              }
+            </ul>
+            @if (!s.players.length) {
+              <p class="muted">En attente des joueurs…</p>
+            }
+          </div>
+        </div>
+      </main>
+    }
+
+    @case ('roundResults') {
+      @if (s.roundResults; as r) {
+        <main class="ranking">
+          <h1 class="title">Manche {{ r.number }} · {{ r.themeName }}</h1>
+          <ol class="panel rows" [class.cols]="r.rows.length > 10" [style.--rows]="half(r.rows.length)">
+            @for (row of r.rows; track row.playerId) {
+              <li [class.podium]="row.rank <= 3">
+                <span class="rank">{{ row.rank }}</span>
+                <span class="name">{{ row.name }}</span>
+                <span class="pts">{{ row.points }} pts</span>
+              </li>
+            }
+          </ol>
+        </main>
+      }
+    }
+
+    @case ('final') {
+      <main class="ranking">
+        <h1 class="title">🏆 Classement final 🏆</h1>
+        <ol class="panel rows" [class.cols]="(s.finalRanking?.length ?? 0) > 10" [style.--rows]="half(s.finalRanking?.length ?? 0)">
+          @for (row of s.finalRanking ?? []; track row.playerId) {
+            <li [class.podium]="row.rank <= 3">
+              <span class="rank">{{ row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : row.rank }}</span>
+              <span class="name">{{ row.name }}</span>
+              <span class="pts">{{ row.points }} pts</span>
+            </li>
+          }
+        </ol>
+      </main>
+    }
+
+    @case ('awards') {
+      <main class="awards">
+        <h1 class="title">✨ Les distinctions ✨</h1>
+        <div class="award-grid">
+          @for (a of s.awards ?? []; track a.title) {
+            <div class="panel award">
+              <div class="emoji">{{ a.emoji }}</div>
+              <h2>{{ a.title }}</h2>
+              <p class="who">{{ a.names.join(', ') }}</p>
+              <p class="muted">{{ a.description }}</p>
+              <p class="value">{{ a.value }}</p>
+            </div>
+          }
+        </div>
+        <p class="merry">Joyeux Noël ! 🎅</p>
+      </main>
+    }
+
+    @default {
+      @if (question(); as q) {
+        <main class="question" [class.reveal]="s.phase === 'reveal'">
+          <header class="q-head">
+            <span>{{ q.themeName }}</span>
+            <span>Question {{ q.index + 1 }} / {{ q.total }}</span>
+          </header>
+
+          <div class="panel q-text">{{ q.text }}</div>
+
+          @if (q.mediaUrl) {
+            <div class="media">
+              @switch (q.mediaType) {
+                @case ('image') {
+                  <img [src]="q.mediaUrl" alt="" (load)="mediaLoaded()" />
+                }
+                @case ('video') {
+                  <video #media [src]="q.mediaUrl" preload="auto" playsinline (canplaythrough)="mediaLoaded()" (ended)="mediaEnded()"></video>
+                }
+                @case ('audio') {
+                  <div class="audio" [class.playing]="q.media?.status === 'playing' && !s.pause.paused">🎵</div>
+                  <audio #media [src]="q.mediaUrl" preload="auto" (canplaythrough)="mediaLoaded()" (ended)="mediaEnded()"></audio>
+                }
+              }
+              @if (!q.mediaReady) {
+                <div class="loading">Chargement…</div>
+              }
+            </div>
+          }
+
+          <div class="choices" [class.two]="q.choices.length === 2">
+            @for (text of q.choices; track $index) {
+              <div
+                class="choice"
+                [style.--c]="styles[$index].color"
+                [class.correct]="q.correctSlot === $index"
+                [class.wrong]="q.correctSlot !== null && q.correctSlot !== $index"
+              >
+                <span class="symbol">{{ styles[$index].symbol }}</span>
+                <span class="text">{{ text }}</span>
+              </div>
+            }
+          </div>
+
+          @if (q.timer && s.phase === 'question') {
+            <div class="timer" [class.urgent]="countdown.remainingMs() <= 5000 && q.timer.running">
+              <div class="bar" [style.width.%]="timerPct()"></div>
+              <span>{{ formatSeconds(countdown.remainingMs()) }}</span>
+            </div>
+          }
+        </main>
+      }
+    }
+  }
+
+  @if (s.pause.paused && (s.phase === 'question' || s.phase === 'reveal')) {
+    <div class="overlay">
+      <div class="panel pause">
+        <div class="emoji">⏸️</div>
+        <h1>Pause</h1>
+        @if (s.pause.missing.length) {
+          <p>En attente de {{ missingNames() }}…</p>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <main class="lobby"><h1 class="title">Connexion au serveur…</h1></main>
+}
