@@ -33,6 +33,8 @@ export interface QuestionView {
   open: boolean;
   timer: TimerView | null;
   media: { status: MediaStatus; restartSeq: number } | null;
+  /** Image / vidéo mise en avant sur la télé (énoncé et réponses masqués). */
+  mediaFocus: boolean;
   /** Bonne réponse : envoyée à la télé seulement après « passer à la suite », toujours au présentateur. */
   correctSlot: number | null;
 }

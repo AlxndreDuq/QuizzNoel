@@ -1,9 +1,10 @@
 /** Symbole et couleur de chaque emplacement de réponse (voir README, « Affichage des choix »). */
 export const CHOICE_STYLES = [
-  { symbol: '★', label: 'Étoile', color: '#c62828' },
-  { symbol: '♥', label: 'Cœur', color: '#2e7d32' },
-  { symbol: '●', label: 'Rond', color: '#d4a017' },
-  { symbol: '▲', label: 'Sapin', color: '#1565c0' },
+  // Tons désaturés : moins criards, mais assez foncés pour garder le texte blanc lisible.
+  { symbol: '★', label: 'Étoile', color: '#a3443f' },
+  { symbol: '♥', label: 'Cœur', color: '#47745a' },
+  { symbol: '●', label: 'Rond', color: '#a8873f' },
+  { symbol: '▲', label: 'Sapin', color: '#476791' },
 ] as const;
 
 export function formatSeconds(ms: number): string {

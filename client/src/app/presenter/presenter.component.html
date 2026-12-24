@@ -1,7 +1,6 @@
 @if (state(); as s) {
   <header class="bar">
     <div class="title">
-      🎤
       @if (s.round; as r) {
         Manche {{ r.number }} · {{ r.themeName }}
         @if (question(); as q) {
@@ -29,7 +28,7 @@
 
     @if (s.pause.paused && inRound()) {
       <section class="panel pause">
-        <h2>⏸️ Partie en pause</h2>
+        <h2>Partie en pause</h2>
         @for (m of s.pause.missing; track m.id) {
           <div class="missing">
             <span><strong>{{ m.name }}</strong> s'est déconnecté</span>
@@ -87,6 +86,11 @@
                 {{ q.launched ? "⏮ Remettre l'extrait au début" : "▶ Lancer l'extrait" }}
               </button>
             }
+            @if (hasVisualMedia(q)) {
+              <button class="btn big" [class.ghost]="q.mediaFocus" (click)="act('toggleMediaFocus')">
+                {{ q.mediaFocus ? '↙ Réduire ' : '🔍 Agrandir ' }}{{ q.mediaType === 'video' ? 'la vidéo' : "l'image" }} sur la télé
+              </button>
+            }
             <p class="answered">{{ answeredCount() }} / {{ connectedCount() }} joueurs ont répondu</p>
             <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">Passer à la suite ➜</button>
           </section>
@@ -107,6 +111,11 @@
             @if (q.media) {
               <button class="btn" (click)="act('playMedia')">⏮ Remettre l'extrait au début</button>
             }
+            @if (hasVisualMedia(q)) {
+              <button class="btn" [class.ghost]="q.mediaFocus" (click)="act('toggleMediaFocus')">
+                {{ q.mediaFocus ? '↙ Réduire ' : '🔍 Agrandir ' }}{{ q.mediaType === 'video' ? 'la vidéo' : "l'image" }} sur la télé
+              </button>
+            }
           }
           <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">
             {{ isLastQuestion() ? 'Voir le classement de la manche ➜' : 'Question suivante ➜' }}
@@ -116,7 +125,7 @@
 
       @case ('final') {
         <section class="panel controls">
-          <h2>🏆 Classement final affiché sur la télé</h2>
+          <h2>Classement final affiché sur la télé</h2>
           <p>Annonce le classement, puis passe aux distinctions.</p>
           <ol class="ranking">
             @for (row of s.finalRanking ?? []; track row.playerId) {
@@ -129,7 +138,7 @@
 
       @case ('awards') {
         <section class="panel controls">
-          <h2>✨ Distinctions affichées sur la télé</h2>
+          <h2>Distinctions affichées sur la télé</h2>
           <p>Les joueurs voient leurs statistiques sur leur téléphone. Joyeux Noël !</p>
           <p class="muted">Pour une nouvelle partie : interface Admin → « Nouvelle partie ».</p>
         </section>

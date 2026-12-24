@@ -39,6 +39,8 @@ Les téléphones sont trop petits pour afficher le texte des réponses. Chaque c
 | C | ● Rond | Doré |
 | D | ▲ Sapin | Bleu |
 
+Les couleurs sont volontairement **désaturées** (tons doux plutôt que vifs), tout en restant assez foncées pour que le texte blanc reste lisible.
+
 Pour une question à 2 choix, seuls les deux premiers (★ et ♥) sont utilisés.
 
 ### Support de la question
@@ -120,9 +122,15 @@ Affichage visible par toute la tablée :
 - écran d'accueil avec un **QR code** pour rejoindre la partie et la liste des joueurs connectés ;
 - la question en cours, le **texte de chaque réponse avec son symbole de couleur**, et le chrono (questions texte et image) ;
 - l'**image** de la question, ou la **lecture de la vidéo / de l'audio** (extrait, blind test) ;
-- à la fin de la question, la **bonne réponse** ;
+- à la fin de la question, la **bonne réponse** (les autres réponses sont assombries) ;
 - **entre les manches** : le classement et les scores **de la manche qui vient de se terminer uniquement** (pas de classement général) ;
 - **à la fin du repas** : le classement final et les scores, puis les **distinctions**.
+
+**Mise en page d'une question** :
+- **Sans image ni vidéo** (questions texte et audio) : en haut à gauche le **chrono en rond** avec les secondes restantes à l'intérieur, au centre l'**énoncé**, à droite le **numéro de la question** sur le total (ex. `3/5`). Le reste de l'écran est occupé par les **réponses en gros blocs** de couleur.
+- **Avec image ou vidéo** : le chrono et le numéro restent aux mêmes endroits, et l'**image ou la vidéo**, la plus grande possible, prend leur place au centre. L'**énoncé**, en plus petit, est juste en dessous, puis les **blocs de réponses** occupent le reste.
+- Le présentateur peut **agrandir l'image ou la vidéo** : elle occupe alors tout l'écran (en hauteur comme en largeur, même si l'image d'origine est petite), l'énoncé et les réponses sont masqués ; le chrono et le numéro de question restent dans les coins, par-dessus.
+- Questions vidéo / audio : pas de chrono (c'est l'extrait qui donne le rythme) ; le rond affiche 🎬 ou 🎵, qui s'anime pendant la lecture.
 
 L'affichage télé tient **toujours en une seule page, sans défilement** : l'image s'adapte à la place restante, les classements passent sur deux colonnes au-delà de 10 joueurs, et si le contenu dépasse encore (texte très long, beaucoup de joueurs), la taille du texte est réduite automatiquement.
 
@@ -139,6 +147,7 @@ Télécommande de la partie, utilisée depuis une tablette sur le même réseau.
 - Recevoir une **petite notification** chaque fois qu'un joueur répond à la question.
 - Questions texte et image : **lancer le chrono** après avoir lu la question (débloque les réponses), puis le **relancer** si besoin à la fin. Une fois le chrono lancé, le **temps restant** est affiché en permanence sur la tablette.
 - Questions vidéo / audio : **lancer l'extrait** après avoir lu la question (débloque les réponses), puis le **remettre au début** à tout moment pour le rejouer, autant de fois que nécessaire.
+- Questions image / vidéo : **agrandir le média** sur la télé (bouton « 🔍 Agrandir »), puis le **réduire**. Ce n'est pas du plein écran : l'image ou la vidéo prend tout l'écran, l'énoncé et les réponses sont masqués, le chrono et le numéro de question restent affichés dans les coins. Le média repasse en taille normale à chaque nouvelle question et quand la bonne réponse s'affiche (on peut le réagrandir ensuite).
 - **Passer à la suite** (affiche la bonne réponse sur la télé et les points gagnés sur chaque téléphone), puis à la question suivante.
 - Afficher sur la télé le classement et les scores de la manche qui vient de se jouer.
 - **Terminer la partie** à la fin du repas (voir [Fin du repas](#fin-du-repas)).
@@ -225,6 +234,7 @@ Petits titres attribués à partir des statistiques, par exemple :
 ## Design
 
 - **Thème de Noël**, avec le **vert** et le **rouge** comme couleurs principales.
+- Typographie **Merriweather** sur toutes les interfaces, embarquée dans l'application (paquet `@fontsource-variable/merriweather`) : elle s'affiche à l'identique sur tous les appareils, sans connexion Internet.
 - **Fond en tartan** (motif écossais, image `client/public/background.jpg`) sur les interfaces. L'image est en portrait : sur les écrans en largeur (télé, tablette, PC), elle est tournée de 90° au lieu d'être agrandie.
 - Sur la **télé**, de **petites étoiles dorées et blanches tombent** en décor, derrière le contenu.
 

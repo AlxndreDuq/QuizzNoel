@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import QRCode from 'qrcode';
 import { CHOICE_STYLES, formatSeconds } from '../core/choices';
 import { Countdown, GameSocket } from '../core/game-socket';
-import type { TvState } from '../core/models';
+import type { QuestionView, TvState } from '../core/models';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 /** Adresses internes de Docker : inutilisables depuis un téléphone. */
@@ -70,6 +70,11 @@ export class TvComponent {
 
   half(n: number) {
     return Math.ceil(n / 2);
+  }
+
+  /** Question avec image ou vidéo : mise en page centrée sur le média. */
+  isVisual(q: QuestionView) {
+    return !!q.mediaUrl && (q.mediaType === 'image' || q.mediaType === 'video');
   }
 
   unlock() {

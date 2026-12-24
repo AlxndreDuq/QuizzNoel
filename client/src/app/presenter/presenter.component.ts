@@ -2,7 +2,7 @@ import { Component, computed, effect, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CHOICE_STYLES, formatSeconds } from '../core/choices';
 import { Countdown, GameSocket } from '../core/game-socket';
-import type { PresenterPlayer, PresenterState } from '../core/models';
+import type { PresenterPlayer, PresenterState, QuestionView } from '../core/models';
 
 interface Toast {
   id: number;
@@ -26,6 +26,11 @@ export class PresenterComponent {
   readonly inRound = computed(() => !!this.state()?.round);
   readonly answeredCount = computed(() => this.state()?.players.filter((p) => p.answered).length ?? 0);
   readonly connectedCount = computed(() => this.state()?.players.filter((p) => p.connected).length ?? 0);
+  /** Image ou vidéo : peut être agrandie sur la télé. */
+  hasVisualMedia(q: QuestionView) {
+    return !!q.mediaUrl && (q.mediaType === 'image' || q.mediaType === 'video');
+  }
+
   readonly isLastQuestion = computed(() => {
     const q = this.question();
     return !!q && q.index + 1 === q.total;

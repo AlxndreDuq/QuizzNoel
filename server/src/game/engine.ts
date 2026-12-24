@@ -43,6 +43,8 @@ interface CurrentQuestion {
   /** null pour les questions vidéo / audio (pas de chrono). */
   timer: { durationMs: number; remainingMs: number; endsAt: number | null } | null;
   media: { status: MediaStatus; restartSeq: number } | null;
+  /** Image / vidéo mise en avant sur la télé par le présentateur (énoncé et réponses masqués). */
+  mediaFocus: boolean;
   answers: Map<number, PendingAnswer>;
   correctCount: number;
   scoring: { basePoints: number; bonus: number[] };
@@ -369,6 +371,12 @@ export class GameEngine {
         c.media.restartSeq++;
         return ok();
 
+      case 'toggleMediaFocus':
+        if ((this.phase !== 'question' && this.phase !== 'reveal') || !c) return fail('Aucune question en cours.');
+        if (c.mediaType !== 'image' && c.mediaType !== 'video') return fail("Pas d'image ni de vidéo pour cette question.");
+        c.mediaFocus = !c.mediaFocus;
+        return ok();
+
       case 'next':
         return this.next();
 
@@ -504,6 +512,7 @@ export class GameEngine {
       open: false,
       timer: isPlayable ? null : { durationMs: q.timeLimit * 1000, remainingMs: q.timeLimit * 1000, endsAt: null },
       media: isPlayable ? { status: 'idle', restartSeq: 0 } : null,
+      mediaFocus: false,
       answers: new Map(),
       correctCount: 0,
       scoring: { basePoints: settings.basePoints, bonus: [settings.bonus1, settings.bonus2, settings.bonus3] },
@@ -519,6 +528,8 @@ export class GameEngine {
       if (this.isPaused()) return fail('La partie est en pause.');
       this.closeAnswers();
       await this.persistAnswers();
+      // La bonne réponse doit être visible : on quitte la mise en avant du média.
+      if (this.cur) this.cur.mediaFocus = false;
       this.phase = 'reveal';
       return ok();
     }
@@ -687,6 +698,7 @@ export class GameEngine {
       open: c.open,
       timer: this.timerView(),
       media: c.media ? { ...c.media } : null,
+      mediaFocus: c.mediaFocus,
       correctSlot: withAnswer ? c.correctSlot : null,
     };
   }

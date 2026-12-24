@@ -24,7 +24,9 @@ body {
 }
 
 body {
-  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  // Merriweather (variable, graisses 300 à 900) embarquée via @fontsource-variable/merriweather
+  // (déclarée dans angular.json) : pas besoin d'Internet sur le réseau local.
+  font-family: 'Merriweather Variable', Georgia, serif;
   color: var(--cream);
   background-color: var(--red-dark);
   -webkit-tap-highlight-color: transparent;
@@ -52,6 +54,14 @@ body::before {
     height: 100vw;
     transform: translate(-50%, -50%) rotate(90deg);
   }
+}
+
+// Les champs de formulaire n'héritent pas de la police par défaut.
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 h1,
