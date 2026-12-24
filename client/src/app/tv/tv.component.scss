@@ -9,6 +9,8 @@
 }
 
 main {
+  position: relative;
+  z-index: 1;
   height: 100%;
   overflow: hidden;
   padding: 2.5vh 3vw;
@@ -45,6 +47,63 @@ main {
 
 .pause .emoji {
   font-size: 4em;
+}
+
+// ── Étoiles qui tombent (décor) ──
+
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  top: 0;
+  font-size: var(--size);
+  line-height: 1;
+  opacity: var(--opacity);
+  color: var(--cream);
+  text-shadow: 0 0 0.4em rgba(255, 248, 236, 0.8);
+  will-change: transform;
+  animation: star-fall var(--fall) linear var(--delay) infinite;
+
+  &.gold {
+    color: var(--gold);
+    text-shadow: 0 0 0.5em rgba(232, 185, 49, 0.9);
+  }
+
+  // Balancement et rotation sur l'élément intérieur, pour ne pas gêner la chute.
+  span {
+    display: block;
+    animation: star-sway var(--sway) ease-in-out var(--delay) infinite alternate;
+  }
+}
+
+@keyframes star-fall {
+  from {
+    transform: translateY(-10vh);
+  }
+  to {
+    transform: translateY(110vh);
+  }
+}
+
+@keyframes star-sway {
+  from {
+    transform: translateX(-1.2em) rotate(-25deg);
+  }
+  to {
+    transform: translateX(1.2em) rotate(25deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars {
+    display: none;
+  }
 }
 
 // ── Accueil ──

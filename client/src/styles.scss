@@ -1,4 +1,4 @@
-// Thème de Noël : rouge et vert, fond tartan (voir README, section Design).
+// Thème de Noël : rouge et vert, fond tartan en image (voir README, section Design).
 
 :root {
   --red: #b3141c;
@@ -27,14 +27,31 @@ body {
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: var(--cream);
   background-color: var(--red-dark);
-  // Tartan : bandes vertes et sombres croisées + fils dorés, sur fond rouge.
-  background-image:
-    repeating-linear-gradient(90deg, rgba(15, 68, 37, 0.6) 0 44px, transparent 44px 88px, rgba(0, 0, 0, 0.28) 88px 98px, transparent 98px 132px),
-    repeating-linear-gradient(0deg, rgba(15, 68, 37, 0.6) 0 44px, transparent 44px 88px, rgba(0, 0, 0, 0.28) 88px 98px, transparent 98px 132px),
-    repeating-linear-gradient(90deg, transparent 0 65px, rgba(232, 185, 49, 0.35) 65px 67px, transparent 67px 132px),
-    repeating-linear-gradient(0deg, transparent 0 65px, rgba(232, 185, 49, 0.35) 65px 67px, transparent 67px 132px);
-  background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
+}
+
+// Fond tartan (public/background.jpg) sur une couche fixe : « background-attachment: fixed »
+// est mal géré sur téléphone (iOS l'ignore et étire l'image sur toute la page).
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--red-dark) url('/background.jpg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+// L'image est en portrait : sur les écrans en largeur (télé, tablette, PC), on la tourne de 90°
+// plutôt que de l'agrandir. La couche fait 100vh × 100vw, puis la rotation la remet à l'écran.
+@media (orientation: landscape) {
+  body::before {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100vh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
 }
 
 h1,

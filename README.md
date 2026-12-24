@@ -225,7 +225,8 @@ Petits titres attribués à partir des statistiques, par exemple :
 ## Design
 
 - **Thème de Noël**, avec le **vert** et le **rouge** comme couleurs principales.
-- **Fond en tartan** (motif écossais) sur les interfaces.
+- **Fond en tartan** (motif écossais, image `client/public/background.jpg`) sur les interfaces. L'image est en portrait : sur les écrans en largeur (télé, tablette, PC), elle est tournée de 90° au lieu d'être agrandie.
+- Sur la **télé**, de **petites étoiles dorées et blanches tombent** en décor, derrière le contenu.
 
 Le design sera précisé au fur et à mesure du projet, selon ce qu'on préfère.
 

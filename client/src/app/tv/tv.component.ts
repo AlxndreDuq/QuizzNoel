@@ -9,6 +9,24 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 /** Adresses internes de Docker : inutilisables depuis un téléphone. */
 const DOCKER_RANGE = /^172\.(1[6-9]|2\d|3[01])\./;
 
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
+
+/** Étoiles décoratives : position, taille et vitesse tirées au hasard une fois pour toutes. */
+const STARS = Array.from({ length: 40 }, () => {
+  const fall = rand(9, 20);
+  return {
+    left: rand(0, 100),
+    size: rand(0.5, 1.4),
+    fall,
+    sway: rand(2.5, 5),
+    // Délai négatif : l'écran est déjà rempli d'étoiles dès l'affichage.
+    delay: -rand(0, fall),
+    opacity: rand(0.35, 0.85),
+    gold: Math.random() < 0.6,
+    char: Math.random() < 0.7 ? '✦' : '★',
+  };
+});
+
 @Component({
   selector: 'app-tv',
   templateUrl: './tv.component.html',
@@ -22,6 +40,7 @@ export class TvComponent {
   readonly countdown = new Countdown();
   readonly styles = CHOICE_STYLES;
   readonly formatSeconds = formatSeconds;
+  readonly stars = STARS;
 
   /** Les navigateurs bloquent le son tant qu'on n'a pas interagi avec la page. */
   readonly unlocked = signal(false);

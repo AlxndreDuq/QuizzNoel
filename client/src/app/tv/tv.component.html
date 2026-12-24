@@ -1,3 +1,19 @@
+<!-- Décor : petites étoiles qui tombent derrière le contenu. -->
+<div class="stars" aria-hidden="true">
+  @for (st of stars; track $index) {
+    <span
+      class="star"
+      [style.left.%]="st.left"
+      [style.--size.em]="st.size"
+      [style.--fall.s]="st.fall"
+      [style.--sway.s]="st.sway"
+      [style.--delay.s]="st.delay"
+      [style.--opacity]="st.opacity"
+      [class.gold]="st.gold"
+    ><span>{{ st.char }}</span></span>
+  }
+</div>
+
 @if (!unlocked()) {
   <div class="overlay">
     <div class="panel unlock">
