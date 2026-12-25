@@ -31,6 +31,39 @@
       @switch (s.phase) {
         @case ('question') {
           @if (s.question; as q) {
+          @if (q.buzz; as b) {
+            <!-- Blindtest : un seul gros buzzer à la place des choix. -->
+            <p class="status">
+              @switch (b.state) {
+                @case ('mine') {
+                  Tu as la main ! Donne ta réponse à voix haute
+                }
+                @case ('other') {
+                  {{ b.buzzerName }} a buzzé…
+                }
+                @case ('locked') {
+                  Attends qu'un autre joueur buzze
+                }
+                @case ('ready') {
+                  Buzze dès que tu reconnais le morceau !
+                }
+                @default {
+                  {{ q.mediaReady ? 'Écoute bien…' : 'Chargement sur la télé…' }}
+                }
+              }
+            </p>
+            <div class="buzzer-zone">
+              <button
+                class="buzzer"
+                [class.mine]="b.state === 'mine'"
+                [disabled]="b.state !== 'ready'"
+                (click)="buzz()"
+                aria-label="Buzzer"
+              >
+                {{ b.state === 'mine' ? '🎤' : 'BUZZ' }}
+              </button>
+            </div>
+          } @else {
             <p class="status">
               @if (q.answeredSlot !== null) {
                 Réponse enregistrée ✓
@@ -62,6 +95,7 @@
                 </button>
               }
             </div>
+          }
           }
         }
         @case ('reveal') {

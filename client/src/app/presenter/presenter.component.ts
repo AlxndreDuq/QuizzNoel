@@ -51,6 +51,10 @@ export class PresenterComponent {
   constructor() {
     effect(() => this.countdown.sync(this.question()?.timer));
     this.game.socket.on('presenter:answered', ({ name }: { name: string }) => this.toast(`${name} a répondu`));
+    this.game.socket.on('presenter:buzzed', ({ name }: { name: string }) => {
+      this.toast(`🔔 ${name} a buzzé`);
+      navigator.vibrate?.(120);
+    });
   }
 
   private toast(text: string) {

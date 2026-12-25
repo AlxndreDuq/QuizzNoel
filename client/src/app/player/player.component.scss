@@ -137,6 +137,54 @@
   }
 }
 
+// Blindtest : gros buzzer rond au centre de l'écran.
+.buzzer-zone {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.buzzer {
+  width: min(78vw, 52dvh);
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d0605a, var(--red) 55%, var(--red-dark));
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(2.5rem, 14vw, 5rem);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 -14px 0 rgba(0, 0, 0, 0.25), 0 10px 0 #5a0f12, 0 18px 30px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.2s;
+
+  &:active:not(:disabled) {
+    transform: translateY(8px);
+    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.25), 0 2px 0 #5a0f12, 0 6px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  &:disabled {
+    cursor: default;
+    filter: grayscale(0.9) brightness(0.6);
+  }
+
+  // J'ai la main : buzzer doré qui pulse.
+  &.mine {
+    filter: none;
+    background: radial-gradient(circle at 35% 30%, #f6d873, var(--gold) 55%, #a5801b);
+    box-shadow: inset 0 -14px 0 rgba(0, 0, 0, 0.2), 0 10px 0 #7a5d12, 0 0 0 0 rgba(232, 185, 49, 0.7);
+    animation: buzz-glow 1s ease-out infinite;
+  }
+}
+
+@keyframes buzz-glow {
+  to {
+    box-shadow: inset 0 -14px 0 rgba(0, 0, 0, 0.2), 0 10px 0 #7a5d12, 0 0 0 28px rgba(232, 185, 49, 0);
+  }
+}
+
 .message {
   margin: auto 0;
   text-align: center;

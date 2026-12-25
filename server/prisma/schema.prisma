@@ -28,10 +28,15 @@ model Question {
   themeId      Int
   theme        Theme   @relation(fields: [themeId], references: [id], onDelete: Cascade)
   text         String
-  /// Tableau JSON des textes de réponse (2 ou 4), dans l'ordre saisi
+  /// "qcm" (2 ou 4 choix) | "blindtest" (extrait audio + buzzer)
+  kind         String  @default("qcm")
+  /// Tableau JSON des textes de réponse (2 ou 4), dans l'ordre saisi ; vide pour un blindtest
   choices      String
-  /// Index (dans `choices`) de la bonne réponse
+  /// Index (dans `choices`) de la bonne réponse ; ignoré pour un blindtest
   correctIndex Int
+  /// Blindtest : titre du morceau (100 % des points de base) et artiste (facultatif, +50 %)
+  songTitle    String?
+  songArtist   String?
   /// Temps limite en secondes (ignoré pour vidéo / audio)
   timeLimit    Int     @default(30)
   /// null | "image" | "video" | "audio"
@@ -106,13 +111,16 @@ model Answer {
   roundQuestion   RoundQuestion @relation(fields: [roundQuestionId], references: [id], onDelete: Cascade)
   playerId        Int
   player          Player        @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  /// Slot choisi (0 = ★, 1 = ♥, 2 = ●, 3 = ▲)
+  /// Slot choisi (0 = ★, 1 = ♥, 2 = ●, 3 = ▲) ; -1 pour un blindtest (le joueur a buzzé)
   slot            Int
+  /// Blindtest : vrai si le joueur a marqué des points (titre et / ou artiste)
   correct         Boolean
   /// Rang parmi les bonnes réponses (1 = premier), null si faux
+  /// (blindtest : ordre de buzz parmi les joueurs qui ont marqué)
   rank            Int?
   basePoints      Int
   bonusPoints     Int
+  /// Temps de réponse ; pour un blindtest, temps jusqu'au premier buzz du joueur
   responseMs      Int
   createdAt       DateTime      @default(now())
 

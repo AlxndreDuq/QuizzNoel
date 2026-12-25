@@ -3,8 +3,8 @@ import type { Server, Socket } from 'socket.io';
 import { getSettings, prisma } from '../db';
 import { computeFinalRanking, computeRoundRanking, computeStats, computeTotals } from './stats';
 import type {
-  Award, MediaStatus, MediaType, Phase, PlayerState, PlayerStats, PlayerSummary, PresenterState,
-  QuestionView, RankingRow, RoundResults, TimerView, TvState,
+  Award, BlindView, BuzzState, MediaStatus, MediaType, Phase, PlayerState, PlayerStats, PlayerSummary, PresenterState,
+  QuestionKind, QuestionView, RankingRow, RoundResults, TimerView, TvState,
 } from './types';
 
 type Result = { ok: true; [key: string]: unknown } | { ok: false; error: string };
@@ -27,8 +27,26 @@ interface PendingAnswer {
   responseMs: number;
 }
 
+/** État du buzzer d'une question blindtest. */
+interface BlindState {
+  songTitle: string;
+  songArtist: string | null;
+  /** Joueur qui a la main : les autres buzzers sont bloqués et la musique est en pause. */
+  buzzerId: number | null;
+  /** Joueur qui vient d'avoir la main : il ne peut pas rebuzzer tant qu'un autre joueur n'a pas buzzé. */
+  lockedOutId: number | null;
+  titleBy: number | null;
+  artistBy: number | null;
+  /** Joueurs ayant buzzé (ordre du premier buzz) → temps jusqu'à ce premier buzz. */
+  firstBuzz: Map<number, number>;
+}
+
+/** Blindtest : le titre rapporte les points de base, l'artiste 50 % de plus. */
+const artistPoints = (basePoints: number) => Math.round(basePoints / 2);
+
 interface CurrentQuestion {
   rqId: number;
+  kind: QuestionKind;
   index: number;
   total: number;
   themeName: string;
@@ -46,6 +64,7 @@ interface CurrentQuestion {
   /** Image / vidéo mise en avant sur la télé par le présentateur (énoncé et réponses masqués). */
   mediaFocus: boolean;
   answers: Map<number, PendingAnswer>;
+  blind: BlindState | null;
   correctCount: number;
   scoring: { basePoints: number; bonus: number[] };
   /** Pour le temps de réponse : instant d'ouverture des réponses et temps passé en pause depuis. */
@@ -149,6 +168,11 @@ export class GameEngine {
         ack?.(r);
         this.broadcast();
       });
+      socket.on('player:buzz', (_p: unknown, ack?: (r: Result) => void) => {
+        const r = this.buzz(socket.data.playerId);
+        ack?.(r);
+        this.broadcast();
+      });
       socket.on('disconnect', () => {
         this.detach(socket);
         this.broadcast();
@@ -242,7 +266,8 @@ export class GameEngine {
           c.timer.endsAt = now + c.timer.remainingMs;
           this.scheduleTimer();
         }
-        if (c.media?.status === 'paused') c.media.status = 'playing';
+        // Blindtest : si un joueur a la main, la musique reste en pause jusqu'au déblocage des buzzers.
+        if (c.media?.status === 'paused' && c.blind?.buzzerId == null) c.media.status = 'playing';
       }
       this.pausedAt = null;
     }
@@ -312,9 +337,51 @@ export class GameEngine {
     return ok();
   }
 
+  /** Blindtest : le premier qui buzze prend la main, la musique se met en pause, les autres buzzers sont bloqués. */
+  private buzz(playerId: number | undefined): Result {
+    const c = this.cur;
+    const b = c?.blind;
+    if (playerId === undefined || !this.players.has(playerId)) return fail("Tu n'as pas rejoint la partie.");
+    if (this.phase !== 'question' || !c || !b) return fail('Pas de buzzer pour cette question.');
+    if (!c.open) return fail("Les buzzers ne sont pas ouverts.");
+    if (this.isPaused()) return fail('La partie est en pause.');
+    if (b.buzzerId !== null) {
+      return fail(b.buzzerId === playerId ? 'Tu as déjà la main !' : `${this.players.get(b.buzzerId)!.name} a buzzé avant toi.`);
+    }
+    if (b.lockedOutId === playerId) return fail("Attends qu'un autre joueur buzze.");
+
+    b.buzzerId = playerId;
+    // Quelqu'un d'autre a buzzé : le joueur bloqué peut de nouveau buzzer ensuite.
+    b.lockedOutId = null;
+    if (!b.firstBuzz.has(playerId)) b.firstBuzz.set(playerId, Math.max(0, Date.now() - c.openedAt - c.pausedMs));
+    if (c.media?.status === 'playing') c.media.status = 'paused';
+    this.io.to('presenter').emit('presenter:buzzed', { name: this.players.get(playerId)!.name });
+    return ok();
+  }
+
+  /** Blindtest : transforme les buzz et les points attribués par le présentateur en réponses à enregistrer. */
+  private collectBlindAnswers(c: CurrentQuestion) {
+    const b = c.blind!;
+    let rank = 0;
+    for (const [playerId, responseMs] of b.firstBuzz) {
+      const title = b.titleBy === playerId;
+      const artist = b.artistBy === playerId;
+      const correct = title || artist;
+      c.answers.set(playerId, {
+        slot: -1,
+        correct,
+        rank: correct ? ++rank : null,
+        basePoints: (title ? c.scoring.basePoints : 0) + (artist ? artistPoints(c.scoring.basePoints) : 0),
+        bonusPoints: 0,
+        responseMs,
+      });
+    }
+  }
+
   /** Enregistre en base les réponses de la question en cours et met à jour les scores. */
   private async persistAnswers() {
     const c = this.cur;
+    if (c?.blind && c.answers.size === 0) this.collectBlindAnswers(c);
     if (!c || c.answers.size === 0) return;
     await prisma.answer.createMany({
       data: [...c.answers.entries()].map(([playerId, a]) => ({ roundQuestionId: c.rqId, playerId, ...a })),
@@ -363,13 +430,48 @@ export class GameEngine {
         return ok();
 
       case 'playMedia':
-        if (this.phase !== 'question' || !c?.media) return fail("Pas d'extrait pour cette question.");
+        if ((this.phase !== 'question' && this.phase !== 'reveal') || !c?.media) return fail("Pas d'extrait pour cette question.");
         if (!c.mediaReady) return fail("L'extrait n'est pas encore chargé sur la télé.");
         if (this.isPaused()) return fail('La partie est en pause.');
-        if (!c.launched) this.openAnswers();
+        if (c.blind?.buzzerId != null) return fail("Un joueur a la main : débloque d'abord les buzzers.");
+        if (this.phase === 'question' && !c.launched) this.openAnswers();
         c.media.status = 'playing';
         c.media.restartSeq++;
         return ok();
+
+      case 'resumeMedia':
+        if ((this.phase !== 'question' && this.phase !== 'reveal') || !c?.media) return fail("Pas d'extrait pour cette question.");
+        if (this.isPaused()) return fail('La partie est en pause.');
+        if (c.blind?.buzzerId != null) return fail("Un joueur a la main : débloque d'abord les buzzers.");
+        if (c.media.status !== 'paused') return fail("L'extrait n'est pas en pause.");
+        c.media.status = 'playing';
+        return ok();
+
+      case 'blindAward': {
+        const b = c?.blind;
+        if (this.phase !== 'question' || !b) return fail('Pas de blindtest en cours.');
+        if (b.buzzerId === null) return fail("Personne n'a la main.");
+        const part = p.part === 'artist' ? 'artist' : 'title';
+        if (part === 'artist' && !b.songArtist) return fail("Pas d'artiste à trouver pour ce morceau.");
+        const key = part === 'title' ? 'titleBy' : 'artistBy';
+        const holder = b[key];
+        // Un second appui annule (erreur de manipulation).
+        if (holder === b.buzzerId) b[key] = null;
+        else if (holder !== null) {
+          return fail(`${part === 'title' ? 'Le titre' : "L'artiste"} a déjà été trouvé par ${this.players.get(holder)?.name ?? 'un autre joueur'}.`);
+        } else b[key] = b.buzzerId;
+        return ok();
+      }
+
+      case 'blindUnlock': {
+        const b = c?.blind;
+        if (this.phase !== 'question' || !b) return fail('Pas de blindtest en cours.');
+        if (b.buzzerId === null) return fail('Les buzzers sont déjà débloqués.');
+        b.lockedOutId = b.buzzerId;
+        b.buzzerId = null;
+        if (c!.media?.status === 'paused' && !this.isPaused()) c!.media.status = 'playing';
+        return ok();
+      }
 
       case 'toggleMediaFocus':
         if ((this.phase !== 'question' && this.phase !== 'reveal') || !c) return fail('Aucune question en cours.');
@@ -495,10 +597,12 @@ export class GameEngine {
     const settings = await getSettings();
     const mediaType = (q.mediaType as MediaType | null) ?? null;
     const isPlayable = mediaType === 'video' || mediaType === 'audio';
+    const kind: QuestionKind = q.kind === 'blindtest' ? 'blindtest' : 'qcm';
 
     this.clearTimer();
     this.cur = {
       rqId: rq.id,
+      kind,
       index,
       total: round.rqIds.length,
       themeName: round.themeName,
@@ -514,6 +618,17 @@ export class GameEngine {
       media: isPlayable ? { status: 'idle', restartSeq: 0 } : null,
       mediaFocus: false,
       answers: new Map(),
+      blind: kind === 'blindtest'
+        ? {
+            songTitle: q.songTitle ?? '',
+            songArtist: q.songArtist || null,
+            buzzerId: null,
+            lockedOutId: null,
+            titleBy: null,
+            artistBy: null,
+            firstBuzz: new Map(),
+          }
+        : null,
       correctCount: 0,
       scoring: { basePoints: settings.basePoints, bonus: [settings.bonus1, settings.bonus2, settings.bonus3] },
       openedAt: 0,
@@ -530,6 +645,7 @@ export class GameEngine {
       await this.persistAnswers();
       // La bonne réponse doit être visible : on quitte la mise en avant du média.
       if (this.cur) this.cur.mediaFocus = false;
+      if (this.cur?.blind) this.cur.blind.buzzerId = null;
       this.phase = 'reveal';
       return ok();
     }
@@ -681,11 +797,33 @@ export class GameEngine {
     return { durationMs: t.durationMs, remainingMs, running: t.endsAt !== null };
   }
 
+  private summaryOf(id: number | null): PlayerSummary | null {
+    const p = id === null ? undefined : this.players.get(id);
+    return p ? this.summary(p) : null;
+  }
+
+  private blindView(c: CurrentQuestion, withAnswer: boolean): BlindView | null {
+    const b = c.blind;
+    if (!b) return null;
+    return {
+      buzzer: this.summaryOf(b.buzzerId),
+      lockedOutId: b.lockedOutId,
+      titleBy: this.summaryOf(b.titleBy),
+      artistBy: this.summaryOf(b.artistBy),
+      hasArtist: !!b.songArtist,
+      titlePoints: c.scoring.basePoints,
+      artistPoints: artistPoints(c.scoring.basePoints),
+      songTitle: withAnswer ? b.songTitle : null,
+      songArtist: withAnswer ? b.songArtist : null,
+    };
+  }
+
   private questionView(withAnswer: boolean): QuestionView | null {
     const c = this.cur;
     if (!c) return null;
     return {
       rqId: c.rqId,
+      kind: c.kind,
       index: c.index,
       total: c.total,
       themeName: c.themeName,
@@ -699,7 +837,8 @@ export class GameEngine {
       timer: this.timerView(),
       media: c.media ? { ...c.media } : null,
       mediaFocus: c.mediaFocus,
-      correctSlot: withAnswer ? c.correctSlot : null,
+      correctSlot: withAnswer && !c.blind ? c.correctSlot : null,
+      blind: this.blindView(c, withAnswer),
     };
   }
 
@@ -730,7 +869,8 @@ export class GameEngine {
         ...this.summary(p),
         score: this.scores.get(p.id) ?? 0,
         roundScore: this.roundScores.get(p.id) ?? 0,
-        answered: this.cur?.answers.has(p.id) ?? false,
+        // Blindtest : « a répondu » = a buzzé au moins une fois.
+        answered: (this.cur?.blind ? this.cur.blind.firstBuzz.has(p.id) : this.cur?.answers.has(p.id)) ?? false,
       })),
       question: this.questionView(true),
       pause: this.pauseView(),
@@ -741,6 +881,13 @@ export class GameEngine {
       round: this.round ? { number: this.round.number, themeName: this.round.themeName } : null,
       scoreRound: this.roundScoresNumber,
     };
+  }
+
+  private buzzState(b: BlindState, open: boolean, playerId: number): BuzzState {
+    if (b.buzzerId === playerId) return 'mine';
+    if (b.buzzerId !== null) return 'other';
+    if (!open) return 'closed';
+    return b.lockedOutId === playerId ? 'locked' : 'ready';
   }
 
   playerState(playerId: number | undefined): PlayerState {
@@ -757,12 +904,14 @@ export class GameEngine {
       question: c && this.phase === 'question'
         ? {
             rqId: c.rqId,
+            kind: c.kind,
             choiceCount: c.choices.length,
             open: c.open,
             mediaReady: c.mediaReady,
             launched: c.launched,
             answeredSlot: mine?.slot ?? null,
             timer: this.timerView(),
+            buzz: c.blind ? { state: this.buzzState(c.blind, c.open, p.id), buzzerName: this.summaryOf(c.blind.buzzerId)?.name ?? null } : null,
           }
         : null,
       reveal: c && this.phase === 'reveal'

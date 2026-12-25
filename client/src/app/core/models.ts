@@ -3,6 +3,8 @@
 export type Phase = 'lobby' | 'question' | 'reveal' | 'roundResults' | 'final' | 'awards';
 export type MediaType = 'image' | 'video' | 'audio';
 export type MediaStatus = 'idle' | 'playing' | 'paused' | 'ended';
+/** qcm : 2 ou 4 choix ; blindtest : extrait audio + buzzer, le présentateur attribue les points. */
+export type QuestionKind = 'qcm' | 'blindtest';
 
 export interface PlayerSummary {
   id: number;
@@ -16,8 +18,27 @@ export interface TimerView {
   running: boolean;
 }
 
+export interface BlindView {
+  /** Joueur qui a la main (a buzzé en premier) : les autres buzzers sont bloqués, la musique est en pause. */
+  buzzer: PlayerSummary | null;
+  /** Joueur qui vient d'avoir la main : bloqué jusqu'à ce qu'un autre joueur buzze. */
+  lockedOutId: number | null;
+  /** Qui a trouvé le titre / l'artiste (null = pas encore trouvé). */
+  titleBy: PlayerSummary | null;
+  artistBy: PlayerSummary | null;
+  /** Une réponse « artiste » est attendue. */
+  hasArtist: boolean;
+  /** Points : titre = points de base, artiste = +50 %. */
+  titlePoints: number;
+  artistPoints: number;
+  /** Réponse attendue : envoyée à la télé seulement après « passer à la suite », toujours au présentateur. */
+  songTitle: string | null;
+  songArtist: string | null;
+}
+
 export interface QuestionView {
   rqId: number;
+  kind: QuestionKind;
   index: number;
   total: number;
   themeName: string;
@@ -37,6 +58,8 @@ export interface QuestionView {
   mediaFocus: boolean;
   /** Bonne réponse : envoyée à la télé seulement après « passer à la suite », toujours au présentateur. */
   correctSlot: number | null;
+  /** Blindtest uniquement. */
+  blind: BlindView | null;
 }
 
 export interface PauseView {
@@ -114,14 +137,23 @@ export interface PresenterState extends Omit<TvState, 'players'> {
   scoreRound: number | null;
 }
 
+/**
+ * Buzzer du téléphone : ready = on peut buzzer ; mine = j'ai la main ; other = un autre a la main ;
+ * locked = je viens d'avoir la main, j'attends qu'un autre buzze ; closed = extrait pas encore lancé / buzzers fermés.
+ */
+export type BuzzState = 'ready' | 'mine' | 'other' | 'locked' | 'closed';
+
 export interface PlayerQuestionView {
   rqId: number;
+  kind: QuestionKind;
   choiceCount: number;
   open: boolean;
   mediaReady: boolean;
   launched: boolean;
   answeredSlot: number | null;
   timer: TimerView | null;
+  /** Blindtest uniquement. */
+  buzz: { state: BuzzState; buzzerName: string | null } | null;
 }
 
 export interface PlayerReveal {
@@ -155,8 +187,11 @@ export interface Question {
   id: number;
   themeId: number;
   text: string;
+  kind: QuestionKind;
   choices: string[];
   correctIndex: number;
+  songTitle: string | null;
+  songArtist: string | null;
   timeLimit: number;
   mediaType: MediaType | null;
   mediaUrl: string | null;

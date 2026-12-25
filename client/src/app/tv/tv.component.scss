@@ -347,6 +347,115 @@ main {
   }
 }
 
+// ── Blindtest ──
+// Le nom du joueur qui a buzzé prend toute la place des réponses.
+.blind {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  text-align: center;
+
+  .buzzed,
+  .answer {
+    display: grid;
+    justify-items: center;
+    gap: 0.2em;
+    padding: 0.6em 1.6em;
+    max-width: 100%;
+  }
+
+  .buzzed {
+    padding: 0.5em 2em 0.7em;
+    background: var(--gold);
+    color: var(--ink);
+    animation: buzz-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+
+    .bell {
+      font-size: 3em;
+      line-height: 1;
+      animation: ring 0.5s ease-in-out infinite alternate;
+    }
+
+    .who {
+      font-size: 7em;
+      font-weight: 900;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .sub {
+      font-size: 2em;
+      font-weight: 700;
+    }
+  }
+
+  .answer {
+    animation: buzz-pop 0.4s ease-out;
+
+    .song-title {
+      font-size: 3.6em;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .song-artist {
+      font-size: 2.2em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+  }
+
+  .waiting {
+    font-size: 2.4em;
+    font-weight: 800;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+    // Clignotement doux (pas d'agrandissement : le texte ne doit pas sortir de l'écran).
+    animation: glow 1.2s ease-in-out infinite alternate;
+  }
+
+  .found {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1vw;
+  }
+
+  .chip {
+    font-size: 1.6em;
+    padding: 0.3em 0.9em;
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff;
+    box-shadow: var(--shadow);
+  }
+}
+
+@keyframes glow {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes buzz-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes ring {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+
 // Avec image / vidéo, la ligne du haut (chrono · média · numéro) prend le plus de place :
 // réponses moins hautes et texte plus petit.
 .question.visual {

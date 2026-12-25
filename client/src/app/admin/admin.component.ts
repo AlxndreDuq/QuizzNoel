@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { CHOICE_STYLES } from '../core/choices';
-import type { MediaType, Question, Settings, Theme } from '../core/models';
+import type { MediaType, Question, QuestionKind, Settings, Theme } from '../core/models';
 
 type Tab = 'questions' | 'scoring' | 'game';
 
@@ -11,7 +11,10 @@ interface QuestionForm {
   id: number | null;
   themeId: number | null;
   text: string;
+  kind: QuestionKind;
   choiceCount: 2 | 4;
+  songTitle: string;
+  songArtist: string;
   choices: string[];
   correctIndex: number;
   timeLimit: number;
@@ -22,6 +25,7 @@ interface QuestionForm {
 }
 
 const VIDEO_AUDIO = /\.(mp4|mp3)$/i;
+const BLINDTEST_TEXT = 'Quel est ce morceau ?';
 
 @Component({
   selector: 'app-admin',
@@ -53,6 +57,7 @@ export class AdminComponent {
   readonly formHasTimer = computed(() => {
     const f = this.form();
     if (!f) return true;
+    if (f.kind === 'blindtest') return false;
     if (f.file) return !VIDEO_AUDIO.test(f.file.name);
     if (f.removeMedia) return true;
     return f.mediaType !== 'video' && f.mediaType !== 'audio';
@@ -126,7 +131,10 @@ export class AdminComponent {
       id: null,
       themeId: this.selectedThemeId(),
       text: '',
+      kind: 'qcm',
       choiceCount: 4,
+      songTitle: '',
+      songArtist: '',
       choices: ['', '', '', ''],
       correctIndex: 0,
       timeLimit: 30,
@@ -142,7 +150,10 @@ export class AdminComponent {
       id: q.id,
       themeId: q.themeId,
       text: q.text,
-      choiceCount: q.choices.length as 2 | 4,
+      kind: q.kind,
+      choiceCount: q.kind === 'blindtest' ? 4 : (q.choices.length as 2 | 4),
+      songTitle: q.songTitle ?? '',
+      songArtist: q.songArtist ?? '',
       choices: [...q.choices, '', ''].slice(0, 4),
       correctIndex: q.correctIndex,
       timeLimit: q.timeLimit,
@@ -162,7 +173,14 @@ export class AdminComponent {
   }
 
   setChoiceCount(n: 2 | 4) {
-    this.form.update((f) => (f ? { ...f, choiceCount: n, correctIndex: Math.min(f.correctIndex, n - 1) } : f));
+    this.form.update((f) =>
+      f ? { ...f, kind: 'qcm', choiceCount: n, correctIndex: Math.min(f.correctIndex, n - 1) } : f,
+    );
+  }
+
+  /** Blindtest : énoncé proposé par défaut, pas de réponses à saisir mais le titre (et l'artiste). */
+  setBlindtest() {
+    this.form.update((f) => (f ? { ...f, kind: 'blindtest', text: f.text.trim() ? f.text : BLINDTEST_TEXT } : f));
   }
 
   onFile(event: Event) {
@@ -176,6 +194,9 @@ export class AdminComponent {
     const data = new FormData();
     data.set('themeId', String(f.themeId ?? ''));
     data.set('text', f.text);
+    data.set('kind', f.kind);
+    data.set('songTitle', f.songTitle);
+    data.set('songArtist', f.songArtist);
     data.set('choices', JSON.stringify(f.choices.slice(0, f.choiceCount)));
     data.set('correctIndex', String(f.correctIndex));
     data.set('timeLimit', String(f.timeLimit));
@@ -212,6 +233,11 @@ export class AdminComponent {
     this.confirming.set(null);
     await this.call(firstValueFrom(this.http.post('/api/game/reset', {})), 'Nouvelle partie prête');
     await this.reload();
+  }
+
+  /** Points de l'artiste au blindtest : 50 % des points de base (arrondi comme côté serveur). */
+  halfBase() {
+    return Math.round(this.settings.basePoints / 2);
   }
 
   mediaLabel(type: MediaType | null) {

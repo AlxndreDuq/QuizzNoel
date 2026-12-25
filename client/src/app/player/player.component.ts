@@ -144,6 +144,14 @@ export class PlayerComponent {
     if (!res.ok) this.error.set(res.error ?? '');
   }
 
+  /** Blindtest : le premier qui buzze prend la main. */
+  async buzz() {
+    if (this.joined()?.question?.buzz?.state !== 'ready' || this.joined()?.paused) return;
+    navigator.vibrate?.(80);
+    const res = await this.game.emit('player:buzz', {});
+    if (!res.ok) this.error.set(res.error ?? '');
+  }
+
   seconds(ms: number | null) {
     return ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`;
   }

@@ -66,10 +66,12 @@
                 <div class="q-head">
                   <strong>{{ q.text }}</strong>
                   <div class="tags">
-                    @if (q.mediaType) {
+                    @if (q.kind === 'blindtest') {
+                      <span class="tag blind">🔔 Blindtest</span>
+                    } @else if (q.mediaType) {
                       <span class="tag">{{ mediaLabel(q.mediaType) }}</span>
                     }
-                    @if (q.mediaType !== 'video' && q.mediaType !== 'audio') {
+                    @if (q.kind === 'qcm' && q.mediaType !== 'video' && q.mediaType !== 'audio') {
                       <span class="tag">⏱️ {{ q.timeLimit }} s</span>
                     }
                     @if (q.played) {
@@ -77,11 +79,20 @@
                     }
                   </div>
                 </div>
-                <ul class="choices">
-                  @for (c of q.choices; track $index) {
-                    <li [class.correct]="$index === q.correctIndex">{{ c }}{{ $index === q.correctIndex ? ' ✓' : '' }}</li>
-                  }
-                </ul>
+                @if (q.kind === 'blindtest') {
+                  <ul class="choices">
+                    <li class="correct">Titre : {{ q.songTitle }}</li>
+                    @if (q.songArtist) {
+                      <li class="correct">Artiste : {{ q.songArtist }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <ul class="choices">
+                    @for (c of q.choices; track $index) {
+                      <li [class.correct]="$index === q.correctIndex">{{ c }}{{ $index === q.correctIndex ? ' ✓' : '' }}</li>
+                    }
+                  </ul>
+                }
                 <div class="actions">
                   <button class="btn ghost" (click)="editQuestion(q)">Modifier</button>
                   @if (confirming() === 'q-' + q.id) {
@@ -161,10 +172,28 @@
 
       <fieldset class="type">
         <legend>Type</legend>
-        <label><input type="radio" name="count" [checked]="f.choiceCount === 4" (change)="setChoiceCount(4)" /> 4 choix</label>
-        <label><input type="radio" name="count" [checked]="f.choiceCount === 2" (change)="setChoiceCount(2)" /> 2 choix</label>
+        <label><input type="radio" name="count" [checked]="f.kind === 'qcm' && f.choiceCount === 4" (change)="setChoiceCount(4)" /> 4 choix</label>
+        <label><input type="radio" name="count" [checked]="f.kind === 'qcm' && f.choiceCount === 2" (change)="setChoiceCount(2)" /> 2 choix</label>
+        <label><input type="radio" name="count" [checked]="f.kind === 'blindtest'" (change)="setBlindtest()" /> Blindtest</label>
       </fieldset>
 
+      @if (f.kind === 'blindtest') {
+      <fieldset class="answers">
+        <legend>Réponse attendue</legend>
+        <label>
+          Titre du morceau
+          <input name="songTitle" [ngModel]="f.songTitle" (ngModelChange)="patchForm({ songTitle: $event })" />
+        </label>
+        <label>
+          Artiste (facultatif)
+          <input name="songArtist" [ngModel]="f.songArtist" (ngModelChange)="patchForm({ songArtist: $event })" />
+        </label>
+        <p class="muted hint">
+          Les joueurs buzzent sur leur téléphone. Titre trouvé : {{ settings.basePoints }} pts (points de base) ;
+          artiste trouvé : +{{ halfBase() }} pts (50 %).
+        </p>
+      </fieldset>
+      } @else {
       <fieldset class="answers">
         <legend>Réponses (coche la bonne)</legend>
         @for (i of f.choiceCount === 4 ? [0, 1, 2, 3] : [0, 1]; track i) {
@@ -184,9 +213,10 @@
           <p class="muted hint">Les 2 réponses garderont cet ordre (★ puis ♥).</p>
         }
       </fieldset>
+      }
 
       <fieldset>
-        <legend>Média (facultatif)</legend>
+        <legend>{{ f.kind === 'blindtest' ? 'Extrait audio (obligatoire)' : 'Média (facultatif)' }}</legend>
         @if (f.mediaUrl && !f.removeMedia && !f.file) {
           <div class="current-media">
             @switch (f.mediaType) {
@@ -203,8 +233,8 @@
             <button class="btn ghost" type="button" (click)="patchForm({ removeMedia: true })">Retirer le média</button>
           </div>
         }
-        <input type="file" accept=".jpg,.jpeg,.png,.gif,.mp4,.mp3" (change)="onFile($event)" />
-        <p class="muted hint">JPG, PNG, GIF, MP4 ou MP3.</p>
+        <input type="file" [accept]="f.kind === 'blindtest' ? '.mp3' : '.jpg,.jpeg,.png,.gif,.mp4,.mp3'" (change)="onFile($event)" />
+        <p class="muted hint">{{ f.kind === 'blindtest' ? 'MP3 uniquement.' : 'JPG, PNG, GIF, MP4 ou MP3.' }}</p>
       </fieldset>
 
       @if (formHasTimer()) {
@@ -212,6 +242,8 @@
           Temps limite (secondes)
           <input type="number" name="timeLimit" min="5" max="600" [ngModel]="f.timeLimit" (ngModelChange)="patchForm({ timeLimit: $event })" />
         </label>
+      } @else if (f.kind === 'blindtest') {
+        <p class="muted">Pas de chrono pour un blindtest : le présentateur passe à la suite quand il le souhaite.</p>
       } @else {
         <p class="muted">Pas de chrono pour les questions vidéo / audio : le présentateur passe à la suite.</p>
       }

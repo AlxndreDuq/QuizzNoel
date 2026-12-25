@@ -159,6 +159,39 @@
             }
           }
 
+          @if (q.blind; as b) {
+            <!-- Blindtest : à la place des réponses, le joueur qui a buzzé (ou la réponse une fois révélée). -->
+            <div class="blind">
+              @if (b.buzzer; as who) {
+                <div class="panel buzzed">
+                  <span class="bell">🔔</span>
+                  <span class="who">{{ who.name }}</span>
+                  <span class="sub">a buzzé !</span>
+                </div>
+              } @else if (b.songTitle !== null) {
+                <div class="panel answer">
+                  <span class="song-title">{{ b.songTitle }}</span>
+                  @if (b.songArtist) {
+                    <span class="song-artist">{{ b.songArtist }}</span>
+                  }
+                </div>
+              } @else {
+                <div class="waiting">
+                  {{ q.launched ? 'Buzzez dès que vous reconnaissez le morceau !' : 'Préparez-vous à buzzer…' }}
+                </div>
+              }
+              @if (b.titleBy || b.artistBy) {
+                <div class="found">
+                  @if (b.titleBy) {
+                    <span class="chip">Titre trouvé par <strong>{{ b.titleBy.name }}</strong> · +{{ b.titlePoints }}</span>
+                  }
+                  @if (b.artistBy) {
+                    <span class="chip">Artiste trouvé par <strong>{{ b.artistBy.name }}</strong> · +{{ b.artistPoints }}</span>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
           <div class="choices" [class.two]="q.choices.length === 2">
             @for (text of q.choices; track $index) {
               <div
@@ -172,6 +205,7 @@
               </div>
             }
           </div>
+          }
         </main>
       }
     }

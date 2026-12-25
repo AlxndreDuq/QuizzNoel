@@ -57,6 +57,19 @@ async function usedQuestionIds() {
 function parseQuestionBody(body: Record<string, string>) {
   const themeId = Number(body.themeId);
   const text = String(body.text ?? '').trim();
+  if (!Number.isInteger(themeId)) throw new HttpError(400, 'Choisis une thématique.');
+  if (!text) throw new HttpError(400, "L'énoncé est obligatoire.");
+
+  // Blindtest : pas de choix ni de chrono, le présentateur attribue les points (titre / artiste).
+  if (body.kind === 'blindtest') {
+    const songTitle = String(body.songTitle ?? '').trim();
+    const songArtist = String(body.songArtist ?? '').trim() || null;
+    if (!songTitle) throw new HttpError(400, 'Indique le titre du morceau.');
+    return {
+      themeId, text, kind: 'blindtest', choices: '[]', correctIndex: 0, songTitle, songArtist, timeLimit: 30,
+    };
+  }
+
   let choices: string[];
   try {
     choices = (JSON.parse(body.choices ?? '[]') as unknown[]).map((c) => String(c).trim());
@@ -65,8 +78,6 @@ function parseQuestionBody(body: Record<string, string>) {
   }
   const correctIndex = Number(body.correctIndex);
   const timeLimit = Number(body.timeLimit ?? 30);
-  if (!Number.isInteger(themeId)) throw new HttpError(400, 'Choisis une thématique.');
-  if (!text) throw new HttpError(400, "L'énoncé est obligatoire.");
   if (choices.length !== 2 && choices.length !== 4) throw new HttpError(400, 'Une question a 2 ou 4 réponses.');
   if (choices.some((c) => !c)) throw new HttpError(400, 'Toutes les réponses doivent être remplies.');
   if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= choices.length) {
@@ -75,7 +86,16 @@ function parseQuestionBody(body: Record<string, string>) {
   if (!Number.isInteger(timeLimit) || timeLimit < 5 || timeLimit > 600) {
     throw new HttpError(400, 'Le temps limite doit être compris entre 5 et 600 secondes.');
   }
-  return { themeId, text, choices: JSON.stringify(choices), correctIndex, timeLimit };
+  return {
+    themeId, text, kind: 'qcm', choices: JSON.stringify(choices), correctIndex, songTitle: null, songArtist: null, timeLimit,
+  };
+}
+
+/** Un blindtest doit avoir un extrait audio (MP3). */
+function checkBlindtestMedia(kind: string, mediaType: string | null | undefined) {
+  if (kind === 'blindtest' && mediaType !== 'audio') {
+    throw new HttpError(400, 'Un blindtest a besoin d\'un extrait audio (MP3).');
+  }
 }
 
 function toQuestionDto(q: Awaited<ReturnType<typeof prisma.question.findFirstOrThrow>>, used: Set<number>) {
@@ -83,8 +103,11 @@ function toQuestionDto(q: Awaited<ReturnType<typeof prisma.question.findFirstOrT
     id: q.id,
     themeId: q.themeId,
     text: q.text,
+    kind: q.kind === 'blindtest' ? 'blindtest' : 'qcm',
     choices: JSON.parse(q.choices) as string[],
     correctIndex: q.correctIndex,
+    songTitle: q.songTitle,
+    songArtist: q.songArtist,
     timeLimit: q.timeLimit,
     mediaType: q.mediaType,
     mediaUrl: q.mediaFile ? `/media/${q.mediaFile}` : null,
@@ -143,12 +166,10 @@ api.post('/questions', upload.single('media'), wrap(async (req, res) => {
     const data = parseQuestionBody(req.body);
     if (!(await prisma.theme.findUnique({ where: { id: data.themeId } }))) throw new HttpError(400, 'Thématique introuvable.');
     const file = req.file;
+    const mediaType = file ? MEDIA_TYPES[path.extname(file.filename)] : null;
+    checkBlindtestMedia(data.kind, mediaType);
     const q = await prisma.question.create({
-      data: {
-        ...data,
-        mediaFile: file?.filename ?? null,
-        mediaType: file ? MEDIA_TYPES[path.extname(file.filename)] : null,
-      },
+      data: { ...data, mediaFile: file?.filename ?? null, mediaType },
     });
     await engine.onContentChanged();
     res.status(201).json(toQuestionDto(q, new Set()));
@@ -172,6 +193,7 @@ api.put('/questions/:id', upload.single('media'), wrap(async (req, res) => {
       : removeMedia
         ? { mediaFile: null, mediaType: null }
         : {};
+    checkBlindtestMedia(data.kind, 'mediaType' in media ? media.mediaType : existing.mediaType);
     const q = await prisma.question.update({ where: { id }, data: { ...data, ...media } });
     if (file || removeMedia) removeMediaFile(existing.mediaFile);
     await engine.onContentChanged();

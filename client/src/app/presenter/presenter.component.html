@@ -44,6 +44,78 @@
     @switch (s.phase) {
       @case ('question') {
         @if (question(); as q) {
+        @if (q.blind; as b) {
+          <!-- Blindtest : le présentateur voit la réponse, gère le buzzer et attribue les points. -->
+          <section class="panel question">
+            <p class="q-text">{{ q.text }}</p>
+            <p class="media-info">
+              🔔 Blindtest
+              @if (!q.mediaReady) {
+                · <span class="error">chargement de l'extrait sur la télé…</span>
+              } @else {
+                · extrait chargé sur la télé ✓
+              }
+            </p>
+            <dl class="song">
+              <dt>Titre <small>+{{ b.titlePoints }}</small></dt>
+              <dd>
+                {{ b.songTitle }}
+                @if (b.titleBy) {
+                  <span class="found">✓ {{ b.titleBy.name }}</span>
+                }
+              </dd>
+              @if (b.hasArtist) {
+                <dt>Artiste <small>+{{ b.artistPoints }}</small></dt>
+                <dd>
+                  {{ b.songArtist }}
+                  @if (b.artistBy) {
+                    <span class="found">✓ {{ b.artistBy.name }}</span>
+                  }
+                </dd>
+              }
+            </dl>
+          </section>
+
+          <section class="panel controls">
+            @if (b.buzzer; as who) {
+              <div class="buzzed">🔔 <strong>{{ who.name }}</strong> a buzzé</div>
+              <p class="muted">La musique est en pause. Écoute sa réponse :</p>
+              <div class="award">
+                <button
+                  class="btn big"
+                  [class.on]="b.titleBy?.id === who.id"
+                  [disabled]="!!b.titleBy && b.titleBy.id !== who.id"
+                  (click)="act('blindAward', { part: 'title' })"
+                >
+                  {{ b.titleBy?.id === who.id ? '✓ ' : '' }}Titre trouvé · +{{ b.titlePoints }}
+                </button>
+                @if (b.hasArtist) {
+                  <button
+                    class="btn big"
+                    [class.on]="b.artistBy?.id === who.id"
+                    [disabled]="!!b.artistBy && b.artistBy.id !== who.id"
+                    (click)="act('blindAward', { part: 'artist' })"
+                  >
+                    {{ b.artistBy?.id === who.id ? '✓ ' : '' }}Artiste trouvé · +{{ b.artistPoints }}
+                  </button>
+                }
+              </div>
+              <p class="muted hint">Un second appui annule. {{ who.name }} ne pourra pas rebuzzer avant qu'un autre joueur ait buzzé.</p>
+              <button class="btn big ghost" [disabled]="s.pause.paused" (click)="act('blindUnlock')">
+                🔓 Débloquer les buzzers et relancer la musique
+              </button>
+            } @else if (q.media) {
+              @let m = q.media;
+              <p class="media-status">
+                {{ m.status === 'playing' ? '▶ En lecture · buzzers ouverts' : m.status === 'paused' ? '⏸ En pause' : m.status === 'ended' ? '⏹ Extrait terminé · buzzers ouverts' : 'Extrait pas encore lancé' }}
+              </p>
+              <button class="btn big" [disabled]="!q.mediaReady || s.pause.paused" (click)="act('playMedia')">
+                {{ q.launched ? "⏮ Remettre l'extrait au début" : "▶ Lancer l'extrait (ouvre les buzzers)" }}
+              </button>
+            }
+            <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">Passer à la suite ➜</button>
+          </section>
+        } @else {
           <section class="panel question">
             <p class="q-text">{{ q.text }}</p>
             @if (q.mediaType) {
@@ -95,12 +167,30 @@
             <button class="btn big gold" [disabled]="s.pause.paused" (click)="act('next')">Passer à la suite ➜</button>
           </section>
         }
+        }
       }
 
       @case ('reveal') {
         <section class="panel controls">
           @if (question(); as q) {
             <p class="q-text">{{ q.text }}</p>
+            @if (q.blind; as b) {
+              <p>
+                Réponse : <strong>{{ b.songTitle }}</strong>
+                @if (b.songArtist) {
+                  — <strong>{{ b.songArtist }}</strong>
+                }
+              </p>
+              <p class="muted">
+                Titre : {{ b.titleBy?.name ?? 'pas trouvé' }}
+                @if (b.hasArtist) {
+                  · Artiste : {{ b.artistBy?.name ?? 'pas trouvé' }}
+                }
+              </p>
+              @if (q.media?.status === 'paused') {
+                <button class="btn" [disabled]="s.pause.paused" (click)="act('resumeMedia')">▶ Reprendre l'extrait</button>
+              }
+            }
             @if (q.correctSlot !== null) {
               <p>
                 Bonne réponse :
@@ -218,7 +308,7 @@
               <span class="dot" [class.on]="p.connected" [title]="p.connected ? 'Connecté' : 'Déconnecté'"></span>
               <strong class="name">{{ p.name }}</strong>
               @if (s.phase === 'question') {
-                <span class="answered-flag" [class.yes]="p.answered">{{ p.answered ? 'a répondu' : '…' }}</span>
+                <span class="answered-flag" [class.yes]="p.answered">{{ p.answered ? (question()?.blind ? 'a buzzé' : 'a répondu') : '…' }}</span>
               }
               @if (s.scoreRound !== null) {
                 <span class="pts"><small>Manche {{ s.scoreRound }}</small>{{ p.roundScore }}</span>

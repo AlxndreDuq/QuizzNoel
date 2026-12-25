@@ -144,6 +144,82 @@ main {
   font-weight: 600;
 }
 
+// ── Blindtest ──
+
+.song {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-size: 1.15rem;
+
+  dt {
+    color: var(--muted);
+    font-weight: 600;
+
+    small {
+      font-size: 0.75em;
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .found {
+    margin-left: 0.5rem;
+    padding: 0.1em 0.6em;
+    border-radius: 999px;
+    background: rgba(29, 107, 58, 0.14);
+    color: var(--green);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+}
+
+.buzzed {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--red);
+  animation: buzz-in 0.35s ease-out;
+}
+
+@keyframes buzz-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.controls .award {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 24rem);
+
+  // Pas encore attribué : bouton à contour ; attribué au joueur qui a la main : vert plein avec ✓.
+  .btn {
+    width: 100%;
+    background: transparent;
+    color: var(--green);
+    box-shadow: inset 0 0 0 2px var(--green);
+  }
+
+  .btn.on {
+    background: var(--green);
+    color: #fff;
+    box-shadow: 0 3px 0 var(--green-dark);
+  }
+}
+
+.controls p {
+  margin: 0;
+}
+
+.hint {
+  font-size: 0.85rem;
+}
+
 .launch {
   display: grid;
   gap: 0.75rem;

@@ -145,6 +145,12 @@ main {
       background: rgba(179, 20, 28, 0.12);
       color: var(--red);
     }
+
+    &.blind {
+      background: rgba(29, 107, 58, 0.14);
+      color: var(--green);
+      font-weight: 700;
+    }
   }
 
   .choices {

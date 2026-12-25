@@ -24,6 +24,9 @@ L'application tourne **en local**, sur le Wi-Fi de la maison : pas de compte, pa
 |------|-----------------|-----------------|
 | QCM 4 choix | 4 | 1 seule |
 | QCM 2 choix (ex. vrai/faux) | 2 | 1 seule |
+| **Blindtest** | aucun : un **buzzer** | le **titre** du morceau, et éventuellement l'**artiste**, donnés à voix haute et validés par le présentateur |
+
+Un blindtest a **toujours un extrait audio (MP3)**, et pas de chrono. Voir [Blindtest](#blindtest).
 
 ### Affichage des choix
 
@@ -84,6 +87,23 @@ Chaque question a **toujours un énoncé texte**. Elle peut en plus être accomp
 
 Les points gagnés sur la question ne sont **pas affichés sur la télé**.
 
+### Blindtest
+
+À la place des choix de réponse, chaque téléphone affiche un **gros buzzer**.
+
+1. La question s'affiche sur la télé (par défaut « Quel est ce morceau ? »). Les buzzers sont **fermés**.
+2. Le présentateur **lance l'extrait** : la musique démarre sur la télé et les **buzzers s'ouvrent**.
+3. Le **premier joueur qui buzze prend la main** :
+   - la **musique se met en pause** ;
+   - la télé affiche **en grand le nom du joueur** qui a buzzé ;
+   - les **buzzers des autres joueurs sont bloqués** ;
+   - le joueur donne sa réponse **à voix haute**.
+4. Le présentateur **attribue les points** au joueur qui a la main : **titre trouvé** et / ou **artiste trouvé** (voir le [barème](#barème-de-points)). Le titre et l'artiste ne peuvent être trouvés qu'une fois chacun : un joueur peut par exemple trouver le titre, et un autre l'artiste plus tard. Un second appui sur le bouton annule (erreur de manipulation). La télé indique qui a trouvé le titre / l'artiste, sans dévoiler la réponse.
+5. Le présentateur **débloque les buzzers** : la **musique reprend** là où elle s'était arrêtée. Le joueur qui vient d'avoir la main **ne peut pas rebuzzer tant qu'un autre joueur n'a pas buzzé** ; ensuite, il est de nouveau libre.
+6. Le présentateur peut **passer à la suite à tout moment**, comme pour les autres questions : la télé affiche alors le **titre et l'artiste**, et chaque téléphone les points gagnés.
+
+Si la partie est mise en pause pendant qu'un joueur a la main, la musique reste arrêtée à la reprise jusqu'au déblocage des buzzers.
+
 ## Barème de points
 
 Le barème est **le même pour toutes les questions**. Toutes ses valeurs sont **réglables depuis l'interface Admin**, dans le tableau du barème :
@@ -103,6 +123,13 @@ Pour chaque question :
 
 Seules les bonnes réponses comptent dans le classement de rapidité : un joueur qui répond vite mais faux ne prend pas de place.
 
+**Blindtest** : pas de bonus de rapidité, les points sont attribués par le présentateur à partir des **points de base** :
+
+- **titre trouvé** → **100 %** des points de base (100 points par défaut) ;
+- **artiste trouvé** → **+50 %** des points de base (50 points par défaut) ;
+- les deux → 150 % (150 points par défaut) ;
+- un joueur qui a buzzé sans rien trouver → 0 point.
+
 À ces points s'ajoutent les **bonus / malus manuels** attribués par le présentateur.
 
 ## Les 4 interfaces
@@ -112,6 +139,7 @@ Seules les bonnes réponses comptent dans le classement de rapidité : un joueur
 - Rejoindre la session en saisissant son prénom.
 - Revenir dans la partie (après le plat, après une déconnexion…) en **sélectionnant son nom** dans la liste des joueurs déjà inscrits.
 - Répondre en appuyant sur l'un des **boutons symbole + couleur** (le texte des réponses est lu sur la télé).
+- Blindtest : appuyer sur le **gros buzzer** dès qu'il reconnaît le morceau. Le téléphone indique s'il **a la main** (buzzer doré : « Donne ta réponse à voix haute »), si **un autre joueur a buzzé**, ou s'il doit **attendre qu'un autre joueur buzze** avant de pouvoir rebuzzer.
 - Savoir si sa réponse a bien été prise en compte.
 - Pendant une manche, l'**écran du téléphone reste allumé** (pas de mise en veille).
 - À la fin de chaque question, voir les **points qu'il vient de gagner**, avec une **couronne 👑** s'il a répondu juste en premier.
@@ -131,6 +159,7 @@ Affichage visible par toute la tablée :
 - **Avec image ou vidéo** : le chrono et le numéro restent aux mêmes endroits, et l'**image ou la vidéo**, la plus grande possible, prend leur place au centre. L'**énoncé**, en plus petit, est juste en dessous, puis les **blocs de réponses** occupent le reste.
 - Le présentateur peut **agrandir l'image ou la vidéo** : elle occupe alors tout l'écran (en hauteur comme en largeur, même si l'image d'origine est petite), l'énoncé et les réponses sont masqués ; le chrono et le numéro de question restent dans les coins, par-dessus.
 - Questions vidéo / audio : pas de chrono (c'est l'extrait qui donne le rythme) ; le rond affiche 🎬 ou 🎵, qui s'anime pendant la lecture.
+- **Blindtest** : à la place des réponses, un message invite à buzzer ; quand un joueur buzze, son **nom s'affiche en très grand**. Des pastilles indiquent qui a trouvé le titre / l'artiste (et les points gagnés). À la fin de la question, le **titre et l'artiste** s'affichent en grand.
 
 L'affichage télé tient **toujours en une seule page, sans défilement** : l'image s'adapte à la place restante, les classements passent sur deux colonnes au-delà de 10 joueurs, et si le contenu dépasse encore (texte très long, beaucoup de joueurs), la taille du texte est réduite automatiquement.
 
@@ -147,6 +176,7 @@ Télécommande de la partie, utilisée depuis une tablette sur le même réseau.
 - Recevoir une **petite notification** chaque fois qu'un joueur répond à la question.
 - Questions texte et image : **lancer le chrono** après avoir lu la question (débloque les réponses), puis le **relancer** si besoin à la fin. Une fois le chrono lancé, le **temps restant** est affiché en permanence sur la tablette.
 - Questions vidéo / audio : **lancer l'extrait** après avoir lu la question (débloque les réponses), puis le **remettre au début** à tout moment pour le rejouer, autant de fois que nécessaire.
+- **Blindtest** : la tablette affiche la **réponse attendue** (titre et artiste). Après avoir lancé l'extrait, le présentateur reçoit une notification quand un joueur buzze, puis : **« Titre trouvé »** / **« Artiste trouvé »** pour attribuer les points au joueur qui a la main, et **« Débloquer les buzzers »** pour relancer la musique et rouvrir les buzzers (sauf pour le joueur qui vient d'avoir la main). Il peut **passer à la suite** quand il le souhaite. Une fois la réponse affichée, il peut **reprendre l'extrait** ou le remettre au début pour l'écouter en entier.
 - Questions image / vidéo : **agrandir le média** sur la télé (bouton « 🔍 Agrandir »), puis le **réduire**. Ce n'est pas du plein écran : l'image ou la vidéo prend tout l'écran, l'énoncé et les réponses sont masqués, le chrono et le numéro de question restent affichés dans les coins. Le média repasse en taille normale à chaque nouvelle question et quand la bonne réponse s'affiche (on peut le réagrandir ensuite).
 - **Passer à la suite** (affiche la bonne réponse sur la télé et les points gagnés sur chaque téléphone), puis à la question suivante.
 - Afficher sur la télé le classement et les scores de la manche qui vient de se jouer.
@@ -157,12 +187,13 @@ Télécommande de la partie, utilisée depuis une tablette sur le même réseau.
 
 **Menu Joueurs** (menu hamburger ☰, accessible depuis l'écran de la partie)
 - Voir la liste des joueurs, **qui est connecté** et, pour chacun, ses **points sur la manche** (la manche en cours, ou la dernière jouée entre deux manches) et son **total sur toutes les manches**.
-- Voir pour chaque joueur s'il **a répondu ou non** à la question en cours. Le présentateur ne voit **pas la réponse choisie**.
+- Voir pour chaque joueur s'il **a répondu ou non** à la question en cours (blindtest : s'il **a buzzé**). Le présentateur ne voit **pas la réponse choisie**.
 - **Modifier le score** d'un joueur avec des **bonus / malus** (en cas de souci technique, de litige, etc.). Donné sur l'écran de classement d'une manche, le bonus / malus compte pour **cette manche** et le classement affiché sur la télé se met à jour aussitôt (de même pour le classement final et les distinctions).
 
 ### 🛠️ Admin (création des questions)
 - Créer, modifier et supprimer les **thématiques**.
 - Ajouter, modifier et supprimer des questions, chacune rattachée à une thématique (énoncé texte, type 2 ou 4 choix, bonne réponse).
+- Type **Blindtest** : saisir le **titre du morceau** (obligatoire) et l'**artiste** (facultatif ; sans artiste, seul le titre rapporte des points), et téléverser l'**extrait MP3** (obligatoire). L'énoncé « Quel est ce morceau ? » est proposé par défaut.
 - Ajouter si besoin un média en **téléversant le fichier** : image (JPG, PNG, GIF), vidéo (MP4) ou audio (MP3).
 - Régler pour chaque question le **temps limite** des questions texte et image (30 s par défaut).
 - Régler le **barème** dans un tableau, valable pour toutes les questions :
@@ -222,6 +253,8 @@ Affichées sur le **téléphone** du joueur à la fin du repas.
 - Points gagnés grâce aux **bonus de rapidité**.
 - **Temps de réponse moyen** et **réponse la plus rapide** (pour le fun, n'entre pas dans le barème).
 - **Meilleure manche** (thème de prédilection) et **pire manche**.
+
+Pour un **blindtest**, compte comme bonne réponse le fait d'avoir trouvé le titre et / ou l'artiste ; le « premier à trouver » est le premier à avoir buzzé parmi ceux qui ont marqué, et le temps de réponse est le temps jusqu'à son premier buzz. Un joueur qui n'a pas buzzé est compté comme n'ayant pas répondu.
 
 ### Distinctions de fin de repas
 Petits titres attribués à partir des statistiques, par exemple :
